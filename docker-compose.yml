@@ -1,0 +1,33 @@
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: pdfapi-backend
+    ports:
+      - "8080:8080"
+    volumes:
+      - pdf-storage:/tmp/pdfapi
+    networks:
+      - pdfapi-network
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: pdfapi-frontend
+    ports:
+      - "3000:3000"
+    environment:
+      - NEXT_PUBLIC_API_URL=http://localhost:8080/api
+    depends_on:
+      - backend
+    networks:
+      - pdfapi-network
+
+volumes:
+  pdf-storage:
+
+networks:
+  pdfapi-network:
+    driver: bridge
