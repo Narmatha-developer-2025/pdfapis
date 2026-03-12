@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Your OTP Code</title>
+</head>
+<body style="margin: 0; padding: 0; background-color: #f4f4f5; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color: #f4f4f5; padding: 40px 0;">
+    <tr>
+        <td align="center">
+            <table role="presentation" width="520" cellpadding="0" cellspacing="0"
+                   style="background-color: #ffffff; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); overflow: hidden;">
+                <!-- Header -->
+                <tr>
+                    <td style="background-color: #18181b; padding: 32px 40px; text-align: center;">
+                        <h1 style="margin: 0; color: #ffffff; font-size: 22px; font-weight: 600;">
+                            PDF API Hub
+                        </h1>
+                    </td>
+                </tr>
+
+                <!-- Body -->
+                <tr>
+                    <td style="padding: 40px;">
+                        <h2 style="margin: 0 0 16px; color: #18181b; font-size: 20px; font-weight: 600;"
+                            th:text="${subject}">Your OTP Code</h2>
+                        <p style="margin: 0 0 8px; color: #3f3f46; font-size: 15px; line-height: 1.6;">
+                            Hello <strong th:text="${username}">User</strong>,
+                        </p>
+                        <p style="margin: 0 0 28px; color: #3f3f46; font-size: 15px; line-height: 1.6;"
+                           th:text="${message}">
+                            Use the code below to proceed.
+                        </p>
+
+                        <!-- OTP Code -->
+                        <table role="presentation" cellpadding="0" cellspacing="0" style="margin: 0 auto 28px;">
+                            <tr>
+                                <td style="background-color: #f4f4f5; border: 2px dashed #d4d4d8; border-radius: 12px; padding: 20px 40px; text-align: center;">
+                                    <span th:text="${otp}" style="font-size: 36px; font-weight: 700; letter-spacing: 8px; color: #18181b; font-family: 'Courier New', monospace;">
+                                        123456
+                                    </span>
+                                </td>
+                            </tr>
+                        </table>
+
+                        <!-- Expiry Warning -->
+                        <table role="presentation" width="100%" cellpadding="0" cellspacing="0"
+                               style="background-color: #fef3c7; border-radius: 8px; border-left: 4px solid #f59e0b;">
+                            <tr>
+                                <td style="padding: 14px 16px;">
+                                    <p style="margin: 0; color: #92400e; font-size: 13px;">
+                                        This code will expire in <strong th:text="${expiryMinutes}">10</strong> minutes.
+                                        Do not share this code with anyone.
+                                    </p>
+                                </td>
+                            </tr>
+                        </table>
+                    </td>
+                </tr>
+
+                <!-- Footer -->
+                <tr>
+                    <td style="padding: 24px 40px; background-color: #fafafa; border-top: 1px solid #e4e4e7; text-align: center;">
+                        <p style="margin: 0 0 4px; color: #a1a1aa; font-size: 12px;">
+                            If you didn't request this code, you can safely ignore this email.
+                        </p>
+                        <p style="margin: 0; color: #a1a1aa; font-size: 12px;">
+                            &copy; PDF API Hub
+                        </p>
+                    </td>
+                </tr>
+            </table>
+        </td>
+    </tr>
+</table>
+</body>
+</html>

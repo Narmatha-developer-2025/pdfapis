@@ -2,11 +2,13 @@
 
 import { useState, useEffect } from "react"
 import Link from "next/link"
+import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { apiKeyService } from "@/lib/api"
+import { apiKeyService, authService } from "@/lib/api"
+import { isAuthenticated, getUser, getRefreshToken, clearAuth } from "@/lib/auth"
 import { formatDate } from "@/lib/utils"
 import {
   FileText,
@@ -17,7 +19,9 @@ import {
   Eye,
   EyeOff,
   Copy,
-  CheckCircle2
+  CheckCircle2,
+  LogOut,
+  User
 } from "lucide-react"
 
 interface ApiKey {
@@ -34,15 +38,34 @@ interface ApiKey {
 }
 
 export default function ApiKeysPage() {
+  const router = useRouter()
   const [apiKeys, setApiKeys] = useState<ApiKey[]>([])
   const [loading, setLoading] = useState(true)
   const [showNewKeyForm, setShowNewKeyForm] = useState(false)
   const [visibleKeys, setVisibleKeys] = useState<Set<number>>(new Set())
   const [copiedKey, setCopiedKey] = useState<number | null>(null)
+  const [username, setUsername] = useState<string | null>(null)
 
   useEffect(() => {
+    if (!isAuthenticated()) {
+      router.push("/login")
+      return
+    }
+    const user = getUser()
+    if (user) {
+      setUsername(user.username)
+    }
     loadApiKeys()
-  }, [])
+  }, [router])
+
+  const handleLogout = async () => {
+    const refreshToken = getRefreshToken()
+    if (refreshToken) {
+      try { await authService.logout(refreshToken) } catch {}
+    }
+    clearAuth()
+    router.push("/login")
+  }
 
   const loadApiKeys = async () => {
     try {
@@ -134,6 +157,18 @@ export default function ApiKeysPage() {
             <Link href="/docs" className="text-sm font-medium hover:text-primary transition-colors">
               Documentation
             </Link>
+            {username && (
+              <div className="flex items-center gap-3">
+                <span className="flex items-center gap-1 text-sm text-muted-foreground">
+                  <User className="h-4 w-4" />
+                  {username}
+                </span>
+                <Button variant="ghost" size="sm" onClick={handleLogout}>
+                  <LogOut className="h-4 w-4 mr-2" />
+                  Logout
+                </Button>
+              </div>
+            )}
           </nav>
         </div>
       </header>

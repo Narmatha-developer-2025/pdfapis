@@ -59,6 +59,12 @@ export default function Home() {
             <Link href="/docs" className="text-sm font-medium hover:text-primary transition-colors">
               Documentation
             </Link>
+            <Link href="/login" className="text-sm font-medium hover:text-primary transition-colors">
+              Login
+            </Link>
+            <Link href="/signup">
+              <Button variant="outline">Sign Up</Button>
+            </Link>
             <Link href="/tools">
               <Button>Try Tools</Button>
             </Link>

@@ -1,4 +1,18 @@
 services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: pdfapi-postgres
+    ports:
+      - "5433:5432"
+    environment:
+      POSTGRES_DB: pdfapi
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: admin1234
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    networks:
+      - pdfapi-network
+
   backend:
     build:
       context: ./backend
@@ -6,8 +20,17 @@ services:
     container_name: pdfapi-backend
     ports:
       - "8080:8080"
+    env_file:
+      - ./backend/.env
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/pdfapi
+      - SPRING_DATASOURCE_USERNAME=admin
+      - SPRING_DATASOURCE_PASSWORD=admin1234
     volumes:
       - pdf-storage:/tmp/pdfapi
+    depends_on:
+      - postgres
     networks:
       - pdfapi-network
 
@@ -15,17 +38,21 @@ services:
     build:
       context: ./frontend
       dockerfile: Dockerfile
+      args:
+        - NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=pk_test_YnVyc3RpbmctbW9ua2V5LTg5LmNsZXJrLmFjY291bnRzLmRldiQ
     container_name: pdfapi-frontend
     ports:
       - "3000:3000"
     environment:
       - NEXT_PUBLIC_API_URL=http://localhost:8080/api
+      - NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=pk_test_YnVyc3RpbmctbW9ua2V5LTg5LmNsZXJrLmFjY291bnRzLmRldiQ
     depends_on:
       - backend
     networks:
       - pdfapi-network
 
 volumes:
+  postgres-data:
   pdf-storage:
 
 networks:

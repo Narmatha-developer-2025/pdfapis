@@ -1,13 +1,15 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import Link from "next/link"
+import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { pdfService, downloadFile } from "@/lib/api"
+import { pdfService, downloadFile, authService } from "@/lib/api"
+import { isAuthenticated, getUser, getRefreshToken, clearAuth } from "@/lib/auth"
 import { formatBytes } from "@/lib/utils"
 import {
   FileText,
@@ -16,11 +18,35 @@ import {
   Loader2,
   CheckCircle2,
   XCircle,
-  FileCheck
+  FileCheck,
+  LogOut,
+  User
 } from "lucide-react"
 
 export default function ToolsPage() {
+  const router = useRouter()
   const [loading, setLoading] = useState(false)
+  const [username, setUsername] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!isAuthenticated()) {
+      router.push("/login")
+      return
+    }
+    const user = getUser()
+    if (user) {
+      setUsername(user.username)
+    }
+  }, [router])
+
+  const handleLogout = async () => {
+    const refreshToken = getRefreshToken()
+    if (refreshToken) {
+      try { await authService.logout(refreshToken) } catch {}
+    }
+    clearAuth()
+    router.push("/login")
+  }
   const [result, setResult] = useState<any>(null)
   const [error, setError] = useState<string | null>(null)
 
@@ -242,6 +268,18 @@ export default function ToolsPage() {
             <Link href="/keys">
               <Button variant="outline">API Keys</Button>
             </Link>
+            {username && (
+              <div className="flex items-center gap-3">
+                <span className="flex items-center gap-1 text-sm text-muted-foreground">
+                  <User className="h-4 w-4" />
+                  {username}
+                </span>
+                <Button variant="ghost" size="sm" onClick={handleLogout}>
+                  <LogOut className="h-4 w-4 mr-2" />
+                  Logout
+                </Button>
+              </div>
+            )}
           </nav>
         </div>
       </header>

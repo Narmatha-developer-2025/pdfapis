@@ -5,6 +5,7 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.CreationTimestamp;
 
 import java.time.LocalDateTime;
 
@@ -26,6 +27,7 @@ public class ApiKey {
     @Column(nullable = false)
     private String name;
 
+    @Column(name = "description")
     private String description;
 
     @Column(nullable = false)
@@ -40,6 +42,7 @@ public class ApiKey {
     private Long requestLimit = 1000L;
 
     @Column(nullable = false)
+    @CreationTimestamp
     private LocalDateTime createdAt;
 
     private LocalDateTime expiresAt;
@@ -47,11 +50,6 @@ public class ApiKey {
     @Column(nullable = false)
     private LocalDateTime lastUsedAt;
 
-    @PrePersist
-    protected void onCreate() {
-        createdAt = LocalDateTime.now();
-        lastUsedAt = LocalDateTime.now();
-    }
 
     public void incrementRequestCount() {
         this.requestCount++;

@@ -100,8 +100,14 @@ export default function DocsPage() {
             <Link href="/tools" className="text-sm font-medium hover:text-primary transition-colors">
               Tools
             </Link>
+            <Link href="/login" className="text-sm font-medium hover:text-primary transition-colors">
+              Login
+            </Link>
+            <Link href="/signup">
+              <Button variant="outline">Sign Up</Button>
+            </Link>
             <Link href="/keys">
-              <Button variant="outline">API Keys</Button>
+              <Button>API Keys</Button>
             </Link>
           </nav>
         </div>

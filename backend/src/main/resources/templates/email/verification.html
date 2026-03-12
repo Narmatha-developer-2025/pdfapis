@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Verify Your Email</title>
+</head>
+<body style="margin: 0; padding: 0; background-color: #f4f4f5; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color: #f4f4f5; padding: 40px 0;">
+    <tr>
+        <td align="center">
+            <table role="presentation" width="520" cellpadding="0" cellspacing="0"
+                   style="background-color: #ffffff; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); overflow: hidden;">
+                <!-- Header -->
+                <tr>
+                    <td style="background-color: #18181b; padding: 32px 40px; text-align: center;">
+                        <h1 style="margin: 0; color: #ffffff; font-size: 22px; font-weight: 600;">
+                            PDF API Hub
+                        </h1>
+                    </td>
+                </tr>
+
+                <!-- Body -->
+                <tr>
+                    <td style="padding: 40px;">
+                        <h2 style="margin: 0 0 16px; color: #18181b; font-size: 20px; font-weight: 600;">
+                            Verify your email address
+                        </h2>
+                        <p style="margin: 0 0 8px; color: #3f3f46; font-size: 15px; line-height: 1.6;">
+                            Hello <strong th:text="${username}">User</strong>,
+                        </p>
+                        <p style="margin: 0 0 28px; color: #3f3f46; font-size: 15px; line-height: 1.6;">
+                            Thanks for signing up! Please verify your email address by clicking the button below.
+                        </p>
+
+                        <!-- CTA Button -->
+                        <table role="presentation" cellpadding="0" cellspacing="0" style="margin: 0 auto 28px;">
+                            <tr>
+                                <td style="border-radius: 8px; background-color: #18181b;">
+                                    <a th:href="${verificationUrl}"
+                                       style="display: inline-block; padding: 14px 32px; color: #ffffff; font-size: 15px; font-weight: 600; text-decoration: none; border-radius: 8px;">
+                                        Verify Email Address
+                                    </a>
+                                </td>
+                            </tr>
+                        </table>
+
+                        <p style="margin: 0 0 8px; color: #71717a; font-size: 13px; line-height: 1.5;">
+                            If the button doesn't work, copy and paste this link into your browser:
+                        </p>
+                        <p style="margin: 0 0 28px; word-break: break-all;">
+                            <a th:href="${verificationUrl}" th:text="${verificationUrl}"
+                               style="color: #3b82f6; font-size: 13px; text-decoration: underline;">
+                            </a>
+                        </p>
+
+                        <!-- Expiry Warning -->
+                        <table role="presentation" width="100%" cellpadding="0" cellspacing="0"
+                               style="background-color: #fef3c7; border-radius: 8px; border-left: 4px solid #f59e0b;">
+                            <tr>
+                                <td style="padding: 14px 16px;">
+                                    <p style="margin: 0; color: #92400e; font-size: 13px;">
+                                        This link will expire in <strong th:text="${expiryMinutes}">10</strong> minutes.
+                                        If it expires, you can request a new one from the signup page.
+                                    </p>
+                                </td>
+                            </tr>
+                        </table>
+                    </td>
+                </tr>
+
+                <!-- Footer -->
+                <tr>
+                    <td style="padding: 24px 40px; background-color: #fafafa; border-top: 1px solid #e4e4e7; text-align: center;">
+                        <p style="margin: 0 0 4px; color: #a1a1aa; font-size: 12px;">
+                            If you didn't create an account, you can safely ignore this email.
+                        </p>
+                        <p style="margin: 0; color: #a1a1aa; font-size: 12px;">
+                            &copy; PDF API Hub
+                        </p>
+                    </td>
+                </tr>
+            </table>
+        </td>
+    </tr>
+</table>
+</body>
+</html>

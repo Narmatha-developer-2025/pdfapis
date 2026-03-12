@@ -14,14 +14,35 @@ spring:
     password: ${SPRING_DATASOURCE_PASSWORD:pdfapi123}
     driver-class-name: org.postgresql.Driver
 
+  jackson:
+    property-naming-strategy: SNAKE_CASE
+
   jpa:
     hibernate:
-      ddl-auto: ${SPRING_JPA_HIBERNATE_DDL_AUTO:update}
+      ddl-auto: validate
     show-sql: false
     properties:
       hibernate:
         format_sql: true
         dialect: org.hibernate.dialect.PostgreSQLDialect
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: true
+    baseline-version: 0
+
+  mail:
+    host: smtp.gmail.com
+    port: 587
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
 
 server:
   port: 8080
@@ -37,6 +58,14 @@ springdoc:
     operations-sorter: alpha
 
 app:
+  jwt:
+    secret: bXlTZWNyZXRLZXlGb3JKV1RUb2tlbkdlbmVyYXRpb25UaGF0SXNBdExlYXN0MjU2Qml0c0xvbmcyMDI0
+    access-expiration: 3600000
+    refresh-expiration-days: 21
+  clerk:
+    jwks-url: https://bursting-monkey-89.clerk.accounts.dev/.well-known/jwks.json
+  mail:
+    verification-url: http://localhost:3000/account-verification
   api:
     rate-limit:
       enabled: true
