@@ -1,0 +1,21 @@
+meta {
+  name: Parse Extract - File Upload (JWT)
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/pdf/parse-extract
+  body: multipartForm
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:multipart-form {
+  file: @file(/path/to/your/document.pdf)
+  mode: structured
+  pages: all
+}

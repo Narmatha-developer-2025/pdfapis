@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { useClerk } from "@clerk/nextjs"
 import { apiKeyService, authService } from "@/lib/api"
 import { isAuthenticated, getUser, getRefreshToken, clearAuth } from "@/lib/auth"
 import { formatDate } from "@/lib/utils"
@@ -39,6 +40,7 @@ interface ApiKey {
 
 export default function ApiKeysPage() {
   const router = useRouter()
+  const { signOut } = useClerk()
   const [apiKeys, setApiKeys] = useState<ApiKey[]>([])
   const [loading, setLoading] = useState(true)
   const [showNewKeyForm, setShowNewKeyForm] = useState(false)
@@ -64,6 +66,7 @@ export default function ApiKeysPage() {
       try { await authService.logout(refreshToken) } catch {}
     }
     clearAuth()
+    try { await signOut() } catch {}
     router.push("/login")
   }
 

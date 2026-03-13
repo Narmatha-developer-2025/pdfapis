@@ -1,0 +1,25 @@
+meta {
+  name: Generate PDF - URL (JWT)
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/pdf/generate
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "url": "https://example.com",
+    "view_port_width": 1920,
+    "view_port_height": 1080,
+    "wait_till": 2000,
+    "output_format": "url"
+  }
+}

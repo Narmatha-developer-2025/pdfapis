@@ -28,7 +28,6 @@ public class ApiKeyController {
         ApiKey apiKey = apiKeyService.createApiKey(
                 request.getName(),
                 request.getDescription(),
-                request.getRequestLimit(),
                 request.getExpiresAt()
         );
 

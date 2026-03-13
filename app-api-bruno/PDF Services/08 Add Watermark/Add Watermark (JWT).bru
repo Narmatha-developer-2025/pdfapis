@@ -1,0 +1,23 @@
+meta {
+  name: Add Watermark (JWT)
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/pdf/add-watermark
+  body: multipartForm
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:multipart-form {
+  file: @file(/path/to/document.pdf)
+  text: CONFIDENTIAL
+  opacity: 0.3
+  fontSize: 50
+  rotation: 45
+}

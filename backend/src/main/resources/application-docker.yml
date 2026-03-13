@@ -74,3 +74,46 @@ app:
     max-pages: 1000
     max-file-size-mb: 50
     temp-dir: /tmp/pdfapi
+  ocr:
+    tessdata-path: /usr/share/tesseract-ocr/4.00/tessdata
+    language: eng
+  services:
+    generate-pdf:
+      credits: 3
+      free-trial-limit: 3
+    parse-extract:
+      credits: 4
+      free-trial-limit: 2
+    merge-pdf:
+      credits: 3
+      free-trial-limit: 2
+    split-pdf:
+      credits: 3
+      free-trial-limit: 2
+    compress-pdf:
+      credits: 2
+      free-trial-limit: 3
+    lock-pdf:
+      credits: 2
+      free-trial-limit: 3
+    unlock-pdf:
+      credits: 2
+      free-trial-limit: 3
+    add-watermark:
+      credits: 3
+      free-trial-limit: 2
+    remove-watermark:
+      credits: 5
+      free-trial-limit: 2
+    pdf-to-image:
+      credits: 2
+      free-trial-limit: 3
+    image-to-pdf:
+      credits: 2
+      free-trial-limit: 3
+    pdf-ocr:
+      credits: 5
+      free-trial-limit: 2
+    image-ocr:
+      credits: 5
+      free-trial-limit: 2

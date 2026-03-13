@@ -1,0 +1,27 @@
+meta {
+  name: Generate PDF - HTML (JWT)
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/pdf/generate
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "html_content": "<html><body><h1>Hello World</h1><p>Generated from PDF API Hub</p></body></html>",
+    "css_content": "body { font-family: Arial, sans-serif; padding: 40px; } h1 { color: #2563eb; }",
+    "view_port_width": 1080,
+    "view_port_height": 720,
+    "wait_till": 0,
+    "output_format": "url",
+    "output_filename": "test-html"
+  }
+}

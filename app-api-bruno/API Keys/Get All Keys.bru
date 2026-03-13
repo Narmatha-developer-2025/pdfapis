@@ -1,0 +1,14 @@
+meta {
+  name: Get All Keys
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/keys
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}

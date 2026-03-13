@@ -75,16 +75,18 @@
 			<version>3.0.1</version>
 		</dependency>
 
+		<!-- Playwright (Apache 2.0 - free) for headless browser PDF/screenshot generation -->
 		<dependency>
-			<groupId>com.itextpdf</groupId>
-			<artifactId>kernel</artifactId>
-			<version>8.0.3</version>
+			<groupId>com.microsoft.playwright</groupId>
+			<artifactId>playwright</artifactId>
+			<version>1.41.0</version>
 		</dependency>
 
+		<!-- Tess4J (Apache 2.0 - free) for OCR -->
 		<dependency>
-			<groupId>com.itextpdf</groupId>
-			<artifactId>layout</artifactId>
-			<version>8.0.3</version>
+			<groupId>net.sourceforge.tess4j</groupId>
+			<artifactId>tess4j</artifactId>
+			<version>5.11.0</version>
 		</dependency>
 
 		<!-- API Documentation -->

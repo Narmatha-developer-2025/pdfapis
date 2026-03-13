@@ -11,8 +11,8 @@ spring:
   datasource:
     url: jdbc:postgresql://localhost:5433/pdfapi
     driver-class-name: org.postgresql.Driver
-    username: pdfapi
-    password: pdfapi123
+    username: admin
+    password: admin1234
 
   jackson:
     property-naming-strategy: SNAKE_CASE
@@ -74,3 +74,46 @@ app:
     max-pages: 1000
     max-file-size-mb: 50
     temp-dir: ${java.io.tmpdir}/pdfapi
+  ocr:
+    tessdata-path: ${TESSDATA_PATH:/usr/share/tesseract-ocr/4.00/tessdata}
+    language: eng
+  services:
+    pdf-to-image:
+      credits: 2
+      free-trial-limit: 3
+    image-to-pdf:
+      credits: 2
+      free-trial-limit: 3
+    merge-pdf:
+      credits: 3
+      free-trial-limit: 2
+    split-pdf:
+      credits: 3
+      free-trial-limit: 2
+    compress-pdf:
+      credits: 2
+      free-trial-limit: 3
+    lock-pdf:
+      credits: 2
+      free-trial-limit: 3
+    unlock-pdf:
+      credits: 2
+      free-trial-limit: 3
+    remove-watermark:
+      credits: 5
+      free-trial-limit: 2
+    add-watermark:
+      credits: 3
+      free-trial-limit: 2
+    pdf-ocr:
+      credits: 5
+      free-trial-limit: 2
+    image-ocr:
+      credits: 5
+      free-trial-limit: 2
+    parse-extract:
+      credits: 4
+      free-trial-limit: 2
+    generate-pdf:
+      credits: 3
+      free-trial-limit: 3

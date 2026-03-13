@@ -1,0 +1,20 @@
+meta {
+  name: Split PDF (JWT)
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/pdf/split
+  body: multipartForm
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:multipart-form {
+  file: @file(/path/to/document.pdf)
+  pagesPerSplit: 1
+}

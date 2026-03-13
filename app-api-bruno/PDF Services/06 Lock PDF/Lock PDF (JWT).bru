@@ -1,0 +1,22 @@
+meta {
+  name: Lock PDF (JWT)
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/pdf/lock
+  body: multipartForm
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:multipart-form {
+  file: @file(/path/to/document.pdf)
+  password: MySecurePass123
+  allowPrinting: true
+  allowCopying: false
+}

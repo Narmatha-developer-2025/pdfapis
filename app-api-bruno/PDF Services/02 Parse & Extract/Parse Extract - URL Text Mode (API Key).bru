@@ -1,0 +1,23 @@
+meta {
+  name: Parse Extract - URL Text Mode (API Key)
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/pdf/parse-extract
+  body: json
+  auth: none
+}
+
+headers {
+  X-API-Key: {{apiKey}}
+}
+
+body:json {
+  {
+    "url": "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
+    "mode": "text",
+    "pages": "1"
+  }
+}

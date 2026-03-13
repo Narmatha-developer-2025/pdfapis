@@ -38,7 +38,7 @@ public class FileStorageService {
             Files.write(targetLocation, data, StandardOpenOption.CREATE);
 
             log.info("File saved: {}", fileName);
-            return "/api/files/download/" + fileName;
+            return "/files/download/" + fileName;
         } catch (IOException e) {
             throw new PdfProcessingException("Failed to save file: " + fileName, e);
         }

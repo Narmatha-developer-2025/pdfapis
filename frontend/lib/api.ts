@@ -128,63 +128,107 @@ export const apiKeyService = {
 }
 
 // PDF Operations
+const multipartConfig = { headers: { 'Content-Type': 'multipart/form-data' } }
+
 export const pdfService = {
+  pdfToImage: (file: File, format: string = 'png', dpi: number = 150) => {
+    const formData = new FormData()
+    formData.append('file', file)
+    formData.append('format', format)
+    formData.append('dpi', dpi.toString())
+    return api.post('/pdf/pdf-to-image', formData, multipartConfig)
+  },
+
+  imageToPdf: (files: File[]) => {
+    const formData = new FormData()
+    files.forEach(file => formData.append('files', file))
+    return api.post('/pdf/image-to-pdf', formData, multipartConfig)
+  },
+
   merge: (files: File[]) => {
     const formData = new FormData()
     files.forEach(file => formData.append('files', file))
-    return api.post('/pdf/merge', formData, {
-      headers: { 'Content-Type': 'multipart/form-data' },
-    })
+    return api.post('/pdf/merge', formData, multipartConfig)
   },
 
   split: (file: File, pagesPerSplit: number) => {
     const formData = new FormData()
     formData.append('file', file)
     formData.append('pagesPerSplit', pagesPerSplit.toString())
-    return api.post('/pdf/split', formData, {
-      headers: { 'Content-Type': 'multipart/form-data' },
-    })
+    return api.post('/pdf/split', formData, multipartConfig)
   },
 
   compress: (file: File, quality: string) => {
     const formData = new FormData()
     formData.append('file', file)
     formData.append('quality', quality)
-    return api.post('/pdf/compress', formData, {
-      headers: { 'Content-Type': 'multipart/form-data' },
-    })
+    return api.post('/pdf/compress', formData, multipartConfig)
   },
 
-  watermark: (file: File, text: string, options?: { opacity?: number; fontSize?: number; rotation?: number }) => {
-    const formData = new FormData()
-    formData.append('file', file)
-    formData.append('text', text)
-    if (options?.opacity) formData.append('opacity', options.opacity.toString())
-    if (options?.fontSize) formData.append('fontSize', options.fontSize.toString())
-    if (options?.rotation) formData.append('rotation', options.rotation.toString())
-    return api.post('/pdf/watermark', formData, {
-      headers: { 'Content-Type': 'multipart/form-data' },
-    })
-  },
-
-  encrypt: (file: File, password: string, options?: { allowPrinting?: boolean; allowCopying?: boolean }) => {
+  lock: (file: File, password: string, options?: { allowPrinting?: boolean; allowCopying?: boolean }) => {
     const formData = new FormData()
     formData.append('file', file)
     formData.append('password', password)
     if (options?.allowPrinting !== undefined) formData.append('allowPrinting', options.allowPrinting.toString())
     if (options?.allowCopying !== undefined) formData.append('allowCopying', options.allowCopying.toString())
-    return api.post('/pdf/encrypt', formData, {
-      headers: { 'Content-Type': 'multipart/form-data' },
-    })
+    return api.post('/pdf/lock', formData, multipartConfig)
   },
 
-  decrypt: (file: File, password: string) => {
+  unlock: (file: File, password: string) => {
     const formData = new FormData()
     formData.append('file', file)
     formData.append('password', password)
-    return api.post('/pdf/decrypt', formData, {
-      headers: { 'Content-Type': 'multipart/form-data' },
-    })
+    return api.post('/pdf/unlock', formData, multipartConfig)
+  },
+
+  removeWatermark: (file: File) => {
+    const formData = new FormData()
+    formData.append('file', file)
+    return api.post('/pdf/remove-watermark', formData, multipartConfig)
+  },
+
+  addWatermark: (file: File, text: string, options?: { opacity?: number; fontSize?: number; rotation?: number }) => {
+    const formData = new FormData()
+    formData.append('file', file)
+    formData.append('text', text)
+    if (options?.opacity !== undefined) formData.append('opacity', options.opacity.toString())
+    if (options?.fontSize !== undefined) formData.append('fontSize', options.fontSize.toString())
+    if (options?.rotation !== undefined) formData.append('rotation', options.rotation.toString())
+    return api.post('/pdf/add-watermark', formData, multipartConfig)
+  },
+
+  pdfOcr: (file: File) => {
+    const formData = new FormData()
+    formData.append('file', file)
+    return api.post('/pdf/pdf-ocr', formData, multipartConfig)
+  },
+
+  imageOcr: (file: File) => {
+    const formData = new FormData()
+    formData.append('file', file)
+    return api.post('/pdf/image-ocr', formData, multipartConfig)
+  },
+
+  parseExtract: (file: File, mode: string = 'text', pages: string = 'all') => {
+    const formData = new FormData()
+    formData.append('file', file)
+    formData.append('mode', mode)
+    formData.append('pages', pages)
+    return api.post('/pdf/parse-extract', formData, multipartConfig)
+  },
+
+  generatePdf: (request: {
+    url?: string
+    html_content?: string
+    css_content?: string
+    wait_till?: number
+    full_page?: boolean
+    view_port_width?: number
+    view_port_height?: number
+    output_format?: string
+    output_filename?: string
+  }) => {
+    return api.post('/pdf/generate', request)
   },
 }
 

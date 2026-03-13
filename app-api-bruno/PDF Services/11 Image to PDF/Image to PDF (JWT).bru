@@ -1,0 +1,20 @@
+meta {
+  name: Image to PDF (JWT)
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/pdf/image-to-pdf
+  body: multipartForm
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:multipart-form {
+  files: @file(/path/to/image1.png)
+  files: @file(/path/to/image2.jpg)
+}

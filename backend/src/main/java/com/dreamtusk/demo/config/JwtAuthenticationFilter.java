@@ -58,6 +58,10 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                     );
                     authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
                     SecurityContextHolder.getContext().setAuthentication(authToken);
+
+                    // Mark as JWT auth so UsageService knows to use free trial
+                    request.setAttribute(ApiKeyAuthenticationFilter.AUTH_TYPE_ATTRIBUTE,
+                            ApiKeyAuthenticationFilter.AUTH_TYPE_JWT);
                 }
             }
         } catch (Exception e) {

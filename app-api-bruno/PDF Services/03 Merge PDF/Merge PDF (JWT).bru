@@ -1,0 +1,20 @@
+meta {
+  name: Merge PDF (JWT)
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/pdf/merge
+  body: multipartForm
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:multipart-form {
+  files: @file(/path/to/file1.pdf)
+  files: @file(/path/to/file2.pdf)
+}

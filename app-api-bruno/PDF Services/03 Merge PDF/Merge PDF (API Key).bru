@@ -1,0 +1,20 @@
+meta {
+  name: Merge PDF (API Key)
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/pdf/merge
+  body: multipartForm
+  auth: none
+}
+
+headers {
+  X-API-Key: {{apiKey}}
+}
+
+body:multipart-form {
+  files: @file(/path/to/file1.pdf)
+  files: @file(/path/to/file2.pdf)
+}

@@ -1,0 +1,33 @@
+meta {
+  name: Create API Key
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/keys
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "name": "test-key",
+    "description": "Testing PDF APIs"
+  }
+}
+
+vars:pre-request {
+  token: eyJhbGciOiJIUzI1NiJ9.eyJ0eXBlIjoiQUNDRVNTIiwiZW1haWwiOiJ2ZW5rYXRlc2guckBkcmVhbXR1c2suY29tIiwic3ViIjoidmVua2F0ZXNoLnIiLCJpYXQiOjE3NzMzNzk3MDAsImV4cCI6MTc3MzM4MzMwMH0.0QYOEVSSeqfpOznETAHS0hWfCxJ3CSBnN0Yro69t__Y
+  baseUrl: http://localhost:8080/api
+}
+
+script:post-response {
+  if (res.body.data && res.body.data.api_key) {
+    bru.setEnvVar("apiKey", res.body.data.api_key);
+  }
+}

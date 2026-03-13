@@ -13,6 +13,20 @@ import java.util.stream.Collectors;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
+    @ExceptionHandler(FreeTrialExhaustedException.class)
+    public ResponseEntity<ApiResponse<Void>> handleFreeTrialExhausted(FreeTrialExhaustedException ex) {
+        return ResponseEntity
+                .status(HttpStatus.TOO_MANY_REQUESTS)
+                .body(ApiResponse.error(ex.getMessage()));
+    }
+
+    @ExceptionHandler(InsufficientCreditsException.class)
+    public ResponseEntity<ApiResponse<Void>> handleInsufficientCredits(InsufficientCreditsException ex) {
+        return ResponseEntity
+                .status(HttpStatus.PAYMENT_REQUIRED)
+                .body(ApiResponse.error(ex.getMessage()));
+    }
+
     @ExceptionHandler(PdfProcessingException.class)
     public ResponseEntity<ApiResponse<Void>> handlePdfProcessingException(PdfProcessingException ex) {
         return ResponseEntity

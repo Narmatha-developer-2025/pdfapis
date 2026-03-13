@@ -19,8 +19,5 @@ public class ApiKeyRequest {
 
     private String description;
 
-    @Builder.Default
-    private Long requestLimit = 1000L;
-
     private LocalDateTime expiresAt;
 }
