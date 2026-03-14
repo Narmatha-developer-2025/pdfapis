@@ -21,21 +21,17 @@ import {
   EyeOff,
   Copy,
   CheckCircle2,
-  LogOut,
-  User
+  LogOut
 } from "lucide-react"
 
 interface ApiKey {
   id: number
-  apiKey: string
+  api_key: string
   name: string
   description: string
   active: boolean
-  requestCount: number
-  requestLimit: number
-  createdAt: string
-  lastUsedAt: string
-  expiresAt?: string
+  created_at: string
+  expires_at?: string
 }
 
 export default function ApiKeysPage() {
@@ -47,6 +43,7 @@ export default function ApiKeysPage() {
   const [visibleKeys, setVisibleKeys] = useState<Set<number>>(new Set())
   const [copiedKey, setCopiedKey] = useState<number | null>(null)
   const [username, setUsername] = useState<string | null>(null)
+  const [profileImage, setProfileImage] = useState<string | null>(null)
 
   useEffect(() => {
     if (!isAuthenticated()) {
@@ -56,6 +53,7 @@ export default function ApiKeysPage() {
     const user = getUser()
     if (user) {
       setUsername(user.username)
+      setProfileImage(user.profileImage || null)
     }
     loadApiKeys()
   }, [router])
@@ -87,7 +85,6 @@ export default function ApiKeysPage() {
     const data = {
       name: formData.get('name') as string,
       description: formData.get('description') as string,
-      requestLimit: parseInt(formData.get('requestLimit') as string) || 1000,
     }
 
     try {
@@ -141,6 +138,7 @@ export default function ApiKeysPage() {
   }
 
   const maskApiKey = (key: string) => {
+    if (!key) return '••••••••••••'
     return key.substring(0, 8) + '•'.repeat(20) + key.substring(key.length - 4)
   }
 
@@ -162,8 +160,14 @@ export default function ApiKeysPage() {
             </Link>
             {username && (
               <div className="flex items-center gap-3">
-                <span className="flex items-center gap-1 text-sm text-muted-foreground">
-                  <User className="h-4 w-4" />
+                <span className="flex items-center gap-2 text-sm text-muted-foreground">
+                  {profileImage ? (
+                    <img src={profileImage} alt={username} className="h-7 w-7 rounded-full object-cover" />
+                  ) : (
+                    <span className="h-7 w-7 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-xs font-semibold">
+                      {username.charAt(0).toUpperCase()}
+                    </span>
+                  )}
                   {username}
                 </span>
                 <Button variant="ghost" size="sm" onClick={handleLogout}>
@@ -220,20 +224,6 @@ export default function ApiKeysPage() {
                     placeholder="API key for production use"
                     className="mt-2"
                   />
-                </div>
-                <div>
-                  <Label htmlFor="requestLimit">Request Limit</Label>
-                  <Input
-                    id="requestLimit"
-                    name="requestLimit"
-                    type="number"
-                    defaultValue="1000"
-                    min="1"
-                    className="mt-2"
-                  />
-                  <p className="text-xs text-muted-foreground mt-1">
-                    Maximum number of requests allowed for this key
-                  </p>
                 </div>
                 <div className="flex gap-2">
                   <Button type="submit">
@@ -316,7 +306,7 @@ export default function ApiKeysPage() {
                     <Label className="text-xs">API Key</Label>
                     <div className="flex items-center gap-2 mt-1">
                       <code className="flex-1 bg-muted px-3 py-2 rounded text-sm font-mono">
-                        {visibleKeys.has(key.id) ? key.apiKey : maskApiKey(key.apiKey)}
+                        {visibleKeys.has(key.id) ? key.api_key : maskApiKey(key.api_key)}
                       </code>
                       <Button
                         size="icon"
@@ -332,7 +322,7 @@ export default function ApiKeysPage() {
                       <Button
                         size="icon"
                         variant="outline"
-                        onClick={() => copyToClipboard(key.apiKey, key.id)}
+                        onClick={() => copyToClipboard(key.api_key, key.id)}
                       >
                         {copiedKey === key.id ? (
                           <CheckCircle2 className="h-4 w-4 text-green-600" />
@@ -343,40 +333,17 @@ export default function ApiKeysPage() {
                     </div>
                   </div>
 
-                  {/* Usage Stats */}
-                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                    <div>
-                      <p className="text-xs text-muted-foreground">Requests Used</p>
-                      <p className="text-lg font-semibold">
-                        {key.requestCount.toLocaleString()} / {key.requestLimit.toLocaleString()}
-                      </p>
-                    </div>
-                    <div>
-                      <p className="text-xs text-muted-foreground">Usage</p>
-                      <div className="text-lg font-semibold">
-                        {Math.round((key.requestCount / key.requestLimit) * 100)}%
-                      </div>
-                    </div>
+                  <div className="grid grid-cols-2 gap-4">
                     <div>
                       <p className="text-xs text-muted-foreground">Created</p>
-                      <p className="text-sm">{formatDate(key.createdAt)}</p>
+                      <p className="text-sm">{formatDate(key.created_at)}</p>
                     </div>
-                    <div>
-                      <p className="text-xs text-muted-foreground">Last Used</p>
-                      <p className="text-sm">{formatDate(key.lastUsedAt)}</p>
-                    </div>
-                  </div>
-
-                  {/* Usage Bar */}
-                  <div>
-                    <div className="w-full bg-secondary rounded-full h-2">
-                      <div
-                        className="bg-primary h-2 rounded-full transition-all"
-                        style={{
-                          width: `${Math.min((key.requestCount / key.requestLimit) * 100, 100)}%`
-                        }}
-                      />
-                    </div>
+                    {key.expires_at && (
+                      <div>
+                        <p className="text-xs text-muted-foreground">Expires</p>
+                        <p className="text-sm">{formatDate(key.expires_at)}</p>
+                      </div>
+                    )}
                   </div>
                 </CardContent>
               </Card>

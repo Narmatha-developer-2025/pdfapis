@@ -4,7 +4,7 @@ import { useEffect } from "react"
 import { useAuth, useUser } from "@clerk/nextjs"
 import { useRouter } from "next/navigation"
 import { authService } from "@/lib/api"
-import { setAuth } from "@/lib/auth"
+import { setAuth, redirectToAdmin } from "@/lib/auth"
 import { Loader2 } from "lucide-react"
 
 export default function SSOCallbackPage() {
@@ -14,20 +14,19 @@ export default function SSOCallbackPage() {
 
   useEffect(() => {
     if (!isAuthLoaded || !isUserLoaded) return
+
     if (!isSignedIn || !user) {
       router.push("/login")
       return
     }
 
-    // Prevent duplicate calls using sessionStorage
-    if (sessionStorage.getItem("sso_login_in_progress") === "true") return
-    sessionStorage.setItem("sso_login_in_progress", "true")
+    let cancelled = false
 
     const handleSocialLogin = async () => {
       try {
         const clerkToken = await getToken()
+        if (cancelled) return
         if (!clerkToken) {
-          sessionStorage.removeItem("sso_login_in_progress")
           router.push("/login")
           return
         }
@@ -35,7 +34,6 @@ export default function SSOCallbackPage() {
         const email = user.primaryEmailAddress?.emailAddress
         if (!email) {
           console.error("No email found in Clerk user")
-          sessionStorage.removeItem("sso_login_in_progress")
           router.push("/login")
           return
         }
@@ -46,19 +44,20 @@ export default function SSOCallbackPage() {
           username: user.username || undefined,
           image_url: user.imageUrl || undefined,
         })
-        const { token, refresh_token, username, email: userEmail } = response.data
-        setAuth(token, refresh_token, { username, email: userEmail })
-        sessionStorage.removeItem("sso_login_in_progress")
-        router.push("/tools")
+        if (cancelled) return
+        const { token, refresh_token, username, email: userEmail, profile_image } = response.data
+        const userData = { username, email: userEmail, profileImage: profile_image }
+        setAuth(token, refresh_token, userData)
+        redirectToAdmin(token, refresh_token, userData)
       } catch (err) {
         console.error("Social login failed:", err)
-        sessionStorage.removeItem("sso_login_in_progress")
-        router.push("/login")
+        if (!cancelled) router.push("/login")
       }
     }
 
     handleSocialLogin()
-  }, [isAuthLoaded, isUserLoaded, isSignedIn, user, getToken, router])
+    return () => { cancelled = true }
+  }, [isAuthLoaded, isUserLoaded, isSignedIn])
 
   return (
     <div className="flex min-h-screen items-center justify-center">

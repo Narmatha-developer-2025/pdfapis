@@ -2,7 +2,7 @@ import axios from 'axios'
 import { getRefreshToken, updateAccessToken, clearAuth } from './auth'
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080/api'
-export const DASHBOARD_URL = process.env.NEXT_PUBLIC_DASHBOARD_URL || 'http://localhost:3033'
+export const ADMIN_URL = process.env.NEXT_PUBLIC_ADMIN_URL || 'http://localhost:3001'
 
 export const api = axios.create({
   baseURL: API_URL,
@@ -131,17 +131,18 @@ export const apiKeyService = {
 const multipartConfig = { headers: { 'Content-Type': 'multipart/form-data' } }
 
 export const pdfService = {
-  pdfToImage: (file: File, format: string = 'png', dpi: number = 150) => {
+  pdfToImage: (file: File, format: string = 'png', pages: string = 'all') => {
     const formData = new FormData()
     formData.append('file', file)
     formData.append('format', format)
-    formData.append('dpi', dpi.toString())
+    formData.append('pages', pages)
     return api.post('/pdf/pdf-to-image', formData, multipartConfig)
   },
 
-  imageToPdf: (files: File[]) => {
+  imageToPdf: (files: File[], pageSize: string = 'fit') => {
     const formData = new FormData()
     files.forEach(file => formData.append('files', file))
+    formData.append('pageSize', pageSize)
     return api.post('/pdf/image-to-pdf', formData, multipartConfig)
   },
 
@@ -151,10 +152,12 @@ export const pdfService = {
     return api.post('/pdf/merge', formData, multipartConfig)
   },
 
-  split: (file: File, pagesPerSplit: number) => {
+  split: (file: File, pages?: string, mode?: string, chunks?: number) => {
     const formData = new FormData()
     formData.append('file', file)
-    formData.append('pagesPerSplit', pagesPerSplit.toString())
+    if (pages) formData.append('pages', pages)
+    if (mode) formData.append('mode', mode)
+    if (chunks) formData.append('chunks', chunks.toString())
     return api.post('/pdf/split', formData, multipartConfig)
   },
 
@@ -165,12 +168,10 @@ export const pdfService = {
     return api.post('/pdf/compress', formData, multipartConfig)
   },
 
-  lock: (file: File, password: string, options?: { allowPrinting?: boolean; allowCopying?: boolean }) => {
+  lock: (file: File, password: string) => {
     const formData = new FormData()
     formData.append('file', file)
     formData.append('password', password)
-    if (options?.allowPrinting !== undefined) formData.append('allowPrinting', options.allowPrinting.toString())
-    if (options?.allowCopying !== undefined) formData.append('allowCopying', options.allowCopying.toString())
     return api.post('/pdf/lock', formData, multipartConfig)
   },
 
@@ -181,32 +182,15 @@ export const pdfService = {
     return api.post('/pdf/unlock', formData, multipartConfig)
   },
 
-  removeWatermark: (file: File) => {
-    const formData = new FormData()
-    formData.append('file', file)
-    return api.post('/pdf/remove-watermark', formData, multipartConfig)
-  },
-
-  addWatermark: (file: File, text: string, options?: { opacity?: number; fontSize?: number; rotation?: number }) => {
+  addWatermark: (file: File, text: string, options?: { opacity?: number; fontSize?: number; rotation?: number; color?: string }) => {
     const formData = new FormData()
     formData.append('file', file)
     formData.append('text', text)
     if (options?.opacity !== undefined) formData.append('opacity', options.opacity.toString())
     if (options?.fontSize !== undefined) formData.append('fontSize', options.fontSize.toString())
     if (options?.rotation !== undefined) formData.append('rotation', options.rotation.toString())
+    if (options?.color) formData.append('color', options.color)
     return api.post('/pdf/add-watermark', formData, multipartConfig)
-  },
-
-  pdfOcr: (file: File) => {
-    const formData = new FormData()
-    formData.append('file', file)
-    return api.post('/pdf/pdf-ocr', formData, multipartConfig)
-  },
-
-  imageOcr: (file: File) => {
-    const formData = new FormData()
-    formData.append('file', file)
-    return api.post('/pdf/image-ocr', formData, multipartConfig)
   },
 
   parseExtract: (file: File, mode: string = 'text', pages: string = 'all') => {
@@ -233,7 +217,12 @@ export const pdfService = {
 }
 
 export const downloadFile = (url: string, filename: string) => {
-  api.get(url, { responseType: 'blob' }).then(response => {
+  // If full URL, use axios directly; if relative, use api instance (prepends baseURL)
+  const request = url.startsWith('http')
+    ? axios.get(url, { responseType: 'blob' })
+    : api.get(url, { responseType: 'blob' })
+
+  request.then(response => {
     const blob = new Blob([response.data])
     const link = document.createElement('a')
     link.href = window.URL.createObjectURL(blob)

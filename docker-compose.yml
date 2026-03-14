@@ -3,7 +3,7 @@ services:
     image: postgres:16-alpine
     container_name: pdfapi-postgres
     ports:
-      - "5433:5432"
+      - "5432:5432"
     environment:
       POSTGRES_DB: pdfapi
       POSTGRES_USER: admin
@@ -45,7 +45,23 @@ services:
       - "3000:3000"
     environment:
       - NEXT_PUBLIC_API_URL=http://localhost:8080/api
+      - NEXT_PUBLIC_ADMIN_URL=http://localhost:3001
       - NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=pk_test_YnVyc3RpbmctbW9ua2V5LTg5LmNsZXJrLmFjY291bnRzLmRldiQ
+    depends_on:
+      - backend
+    networks:
+      - pdfapi-network
+
+  admin:
+    build:
+      context: ./admin
+      dockerfile: Dockerfile
+    container_name: pdfapi-admin
+    ports:
+      - "3001:3001"
+    environment:
+      - NEXT_PUBLIC_API_URL=http://localhost:8080/api
+      - NEXT_PUBLIC_FRONTEND_URL=http://localhost:3000
     depends_on:
       - backend
     networks:

@@ -1,0 +1,23 @@
+meta {
+  name: Add Watermark (API Key)
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/pdf/add-watermark
+  body: multipartForm
+  auth: none
+}
+
+headers {
+  X-API-Key: {{apiKey}}
+}
+
+body:multipart-form {
+  file: @file(/path/to/document.pdf)
+  text: CONFIDENTIAL
+  opacity: 0.3
+  fontSize: 50
+  rotation: 45
+}

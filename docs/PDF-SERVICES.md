@@ -1,6 +1,6 @@
 # PDF Services Documentation
 
-Complete documentation for all 14 PDF processing services in the PDF API Hub.
+Complete documentation for all 10 PDF processing services in the PDF API Hub.
 
 **Base URL:** `http://localhost:8080/api/pdf`
 **Authentication:** JWT Bearer token (required)
@@ -20,13 +20,9 @@ Complete documentation for all 14 PDF processing services in the PDF API Hub.
 8. [Lock PDF](#6-lock-pdf)
 9. [Unlock PDF](#7-unlock-pdf)
 10. [Add Watermark](#8-add-watermark)
-11. [Remove Watermark](#9-remove-watermark)
-12. [PDF to Image](#10-pdf-to-image)
-13. [Image to PDF](#11-image-to-pdf)
-14. [PDF OCR](#12-pdf-ocr)
-15. [Image OCR](#13-image-ocr)
-16. [Error Responses](#error-responses)
-17. [OCR Setup](#ocr-setup)
+11. [PDF to Image](#9-pdf-to-image)
+12. [Image to PDF](#10-image-to-pdf)
+13. [Error Responses](#error-responses)
 
 ---
 
@@ -61,10 +57,7 @@ User uploads file → Check free_trial_usage table → Under daily limit?
 | Compress PDF | 2 | 3/day |
 | Lock PDF | 2 | 3/day |
 | Unlock PDF | 2 | 3/day |
-| Remove Watermark | 5 | 2/day |
 | Add Watermark | 3 | 2/day |
-| PDF OCR | 5 | 2/day |
-| Image OCR | 5 | 2/day |
 | Parse & Extract | 4 | 2/day |
 | Generate PDF | 3 | 3/day |
 
@@ -89,10 +82,8 @@ All libraries used are **free and open-source** for commercial use.
 
 | Library | Version | License | Used For |
 |---------|---------|---------|----------|
-| Apache PDFBox | 3.0.1 | Apache 2.0 | PDF to Image, Image to PDF, Merge, Split, Compress, Lock, Unlock, Watermark (add/remove), Parse & Extract, PDF OCR (rendering) |
+| Apache PDFBox | 3.0.1 | Apache 2.0 | PDF to Image, Image to PDF, Merge, Split, Compress, Lock, Unlock, Add Watermark, Parse & Extract |
 | Playwright | 1.41.0 | Apache 2.0 | Generate PDF (headless Chromium — renders URL, HTML, CSS with full JS support) |
-| Tess4J | 5.11.0 | Apache 2.0 | PDF OCR, Image OCR |
-| Tesseract | 4.x/5.x | Apache 2.0 | OCR engine (system dependency) |
 
 **Removed:** iTextPDF (AGPL), OpenHTMLToPDF (LGPL) — replaced with Playwright (Apache 2.0, free for production)
 
@@ -265,7 +256,7 @@ JAVA_HOME=$(/usr/libexec/java_home -v 21) mvn exec:java \
 
 ## 2. Parse & Extract
 
-Extracts text content and metadata from a PDF. Supports two modes: plain text or structured (with metadata). Supports page filtering. For scanned PDFs, use [PDF OCR](#12-pdf-ocr) instead.
+Extracts text content and metadata from a PDF. Supports two modes: plain text or structured (with metadata). Supports page filtering. For scanned/image-based PDFs, text extraction is not supported — this service works with text-based (digitally created) PDFs only.
 
 **Library:** Apache PDFBox (`PDFTextStripper`, `PDDocumentInformation`)
 
@@ -385,35 +376,72 @@ curl -X POST http://localhost:8080/api/pdf/parse-extract \
 
 ## 3. Merge PDF
 
-Combines multiple PDF files into a single document in the order they are uploaded.
+Combines multiple PDF files into a single document. Supports both URL-based (API) and file upload (Try Now).
 
 **Library:** Apache PDFBox (`PDFMergerUtility`)
 
 | | |
 |---|---|
 | **Endpoint** | `POST /api/pdf/merge` |
-| **Content-Type** | `multipart/form-data` |
+| **Content-Type** | `application/json` (URL) or `multipart/form-data` (file upload) |
 | **Service Key** | `merge-pdf` |
 | **Free Trial** | 2/day |
 | **Credits** | 3 |
 
-### Parameters
+### Parameters (API — JSON body)
+
+| Parameter | Type | Required | Default | Description |
+|-----------|------|:--------:|---------|-------------|
+| `urls` | String[] | Yes | — | Two or more publicly reachable PDF URLs |
+| `output` | String | No | `url` | `"url"` returns download link, `"file"` returns binary PDF |
+
+### Parameters (Website Try Now — multipart)
 
 | Parameter | Type | Required | Description |
 |-----------|------|:--------:|-------------|
 | `files` | File[] | Yes | Two or more PDF files to merge |
 
-### Example
+### Example 1: API with URLs
+
+```bash
+curl -X POST http://localhost:8080/api/pdf/merge \
+  -H "X-API-Key: pk_live_abc123..." \
+  -H "Content-Type: application/json" \
+  -d '{
+    "urls": [
+      "https://example.com/part1.pdf",
+      "https://example.com/part2.pdf"
+    ],
+    "output": "url"
+  }'
+```
+
+### Example 2: API with binary output
+
+```bash
+curl -X POST http://localhost:8080/api/pdf/merge \
+  -H "X-API-Key: pk_live_abc123..." \
+  -H "Content-Type: application/json" \
+  -d '{
+    "urls": [
+      "https://example.com/part1.pdf",
+      "https://example.com/part2.pdf"
+    ],
+    "output": "file"
+  }' \
+  --output merged.pdf
+```
+
+### Example 3: File upload (Try Now)
 
 ```bash
 curl -X POST http://localhost:8080/api/pdf/merge \
   -H "Authorization: Bearer <token>" \
   -F "files=@part1.pdf" \
-  -F "files=@part2.pdf" \
-  -F "files=@part3.pdf"
+  -F "files=@part2.pdf"
 ```
 
-### Response
+### Response (output: "url")
 
 ```json
 {
@@ -421,7 +449,7 @@ curl -X POST http://localhost:8080/api/pdf/merge \
   "message": "PDFs merged successfully",
   "data": {
     "file_name": "merged_1710312000000.pdf",
-    "download_url": "/api/files/download/merged_1710312000000.pdf",
+    "download_url": "http://localhost:8080/api/files/download/merged_1710312000000.pdf",
     "file_size_bytes": 567800,
     "page_count": 15,
     "processing_time": "95ms"
@@ -430,36 +458,95 @@ curl -X POST http://localhost:8080/api/pdf/merge \
 }
 ```
 
+### Response (output: "file")
+
+Returns raw PDF bytes with headers:
+- `Content-Type: application/pdf`
+- `Content-Disposition: attachment; filename="merged.pdf"`
+
 ---
 
 ## 4. Split PDF
 
-Splits a PDF into multiple smaller documents based on a specified number of pages per split.
+Splits a PDF into multiple documents. Supports splitting by page ranges, individual pages, or equal chunks.
 
-**Library:** Apache PDFBox (`Splitter`)
+**Library:** Apache PDFBox
 
 | | |
 |---|---|
 | **Endpoint** | `POST /api/pdf/split` |
-| **Content-Type** | `multipart/form-data` |
+| **Content-Type** | `application/json` (URL) or `multipart/form-data` (file upload) |
 | **Service Key** | `split-pdf` |
 | **Free Trial** | 2/day |
 | **Credits** | 3 |
 
-### Parameters
+### Parameters (API — JSON body)
 
-| Parameter | Type | Required | Default | Description |
-|-----------|------|:--------:|---------|-------------|
-| `file` | File | Yes | — | PDF file to split |
-| `pagesPerSplit` | Integer | No | `1` | Number of pages per output file |
+| Parameter | Type | Required | Default | Description | Example |
+|-----------|------|:--------:|---------|-------------|---------|
+| `url` | String | Yes | — | Source PDF URL | `https://example.com/file.pdf` |
+| `pages` | String | Conditional | — | Specific pages or ranges | `"1-3,5"` |
+| `mode` | String | Conditional | — | `"each"` splits every page into a separate file | `"each"` |
+| `chunks` | Integer | Conditional | — | Split into N equal chunks | `3` |
+| `output` | String | No | `url` | `"url"` returns download links, `"file"` returns binary PDF | `"url"` |
 
-### Example
+> **Priority:** `mode="each"` > `chunks` > `pages` > default (each page)
+
+### Parameters (Website Try Now — multipart)
+
+| Parameter | Type | Required | Description |
+|-----------|------|:--------:|-------------|
+| `file` | File | Yes | PDF file to split |
+| `pages` | String | No | Page filter: `"1-3,5"` |
+| `mode` | String | No | `"each"` for one page per file |
+| `chunks` | Integer | No | Split into N equal chunks |
+
+### Example 1: Split each page
+
+```bash
+curl -X POST http://localhost:8080/api/pdf/split \
+  -H "X-API-Key: pk_live_abc123..." \
+  -H "Content-Type: application/json" \
+  -d '{
+    "url": "https://example.com/document.pdf",
+    "mode": "each",
+    "output": "url"
+  }'
+```
+
+### Example 2: Split into 3 equal chunks
+
+```bash
+curl -X POST http://localhost:8080/api/pdf/split \
+  -H "X-API-Key: pk_live_abc123..." \
+  -H "Content-Type: application/json" \
+  -d '{
+    "url": "https://example.com/document.pdf",
+    "chunks": 3,
+    "output": "url"
+  }'
+```
+
+### Example 3: Extract specific pages
+
+```bash
+curl -X POST http://localhost:8080/api/pdf/split \
+  -H "X-API-Key: pk_live_abc123..." \
+  -H "Content-Type: application/json" \
+  -d '{
+    "url": "https://example.com/document.pdf",
+    "pages": "1-3,5,8-10",
+    "output": "url"
+  }'
+```
+
+### Example 4: File upload (Try Now)
 
 ```bash
 curl -X POST http://localhost:8080/api/pdf/split \
   -H "Authorization: Bearer <token>" \
   -F "file=@document.pdf" \
-  -F "pagesPerSplit=5"
+  -F "mode=each"
 ```
 
 ### Response
@@ -473,14 +560,14 @@ Returns a **list** of `PdfProcessingResponse` — one per split file.
   "data": [
     {
       "file_name": "split_1_1710312000000.pdf",
-      "download_url": "/api/files/download/split_1_1710312000000.pdf",
+      "download_url": "http://localhost:8080/api/files/download/split_1_1710312000000.pdf",
       "file_size_bytes": 120000,
       "page_count": 5,
       "processing_time": "45ms"
     },
     {
       "file_name": "split_2_1710312000000.pdf",
-      "download_url": "/api/files/download/split_2_1710312000000.pdf",
+      "download_url": "http://localhost:8080/api/files/download/split_2_1710312000000.pdf",
       "file_size_bytes": 98000,
       "page_count": 3,
       "processing_time": "60ms"
@@ -494,43 +581,86 @@ Returns a **list** of `PdfProcessingResponse` — one per split file.
 
 ## 5. Compress PDF
 
-Reduces the file size of a PDF document.
+Reduces the file size of a PDF by re-encoding embedded images at lower quality and optionally downscaling them. Text and vector content remain untouched.
 
-**Library:** Apache PDFBox (`PDDocument`)
+**Library:** Apache PDFBox (`PDImageXObject`) + Java ImageIO (JPEG re-encoding)
 
 | | |
 |---|---|
 | **Endpoint** | `POST /api/pdf/compress` |
-| **Content-Type** | `multipart/form-data` |
+| **Content-Type** | `application/json` (URL) or `multipart/form-data` (file upload) |
 | **Service Key** | `compress-pdf` |
 | **Free Trial** | 3/day |
 | **Credits** | 2 |
 
-### Parameters
+### Parameters (API — JSON body)
+
+| Parameter | Type | Required | Default | Description |
+|-----------|------|:--------:|---------|-------------|
+| `url` | String | Yes | — | Source PDF URL |
+| `compression` | String | No | `medium` | Compression level: `low`, `medium`, `high` |
+| `output` | String | No | `url` | `"url"` returns download link, `"file"` returns binary PDF |
+
+### Parameters (Website Try Now — multipart)
 
 | Parameter | Type | Required | Default | Description |
 |-----------|------|:--------:|---------|-------------|
 | `file` | File | Yes | — | PDF file to compress |
-| `quality` | String | No | `MEDIUM` | Compression quality: `LOW`, `MEDIUM`, `HIGH` |
+| `quality` | String | No | `medium` | Compression quality: `low`, `medium`, `high` |
 
-### Quality Levels
+### Compression Levels
 
-| Quality | Description |
-|---------|-------------|
-| `LOW` | Maximum compression, lower quality images |
-| `MEDIUM` | Balanced compression and quality |
-| `HIGH` | Minimal compression, best quality |
+| Level | JPEG Quality | Image Scale | Best For |
+|-------|:-----------:|:-----------:|----------|
+| **low** | 30% | 50% | Maximum size reduction, acceptable for web/preview |
+| **medium** | 50% | 75% | Balanced — good quality with significant size reduction |
+| **high** | 75% | 100% (no scaling) | Minimal quality loss, moderate size reduction |
 
-### Example
+### How It Works
+
+1. Iterates through every page of the PDF
+2. Finds all embedded images (including inside form XObjects)
+3. Re-encodes each image as JPEG at the specified quality level
+4. Optionally downscales images based on compression level
+5. Text, fonts, and vector graphics are preserved as-is
+
+### Example 1: API with URL
+
+```bash
+curl -X POST http://localhost:8080/api/pdf/compress \
+  -H "X-API-Key: pk_live_abc123..." \
+  -H "Content-Type: application/json" \
+  -d '{
+    "url": "https://example.com/large_document.pdf",
+    "compression": "medium",
+    "output": "url"
+  }'
+```
+
+### Example 2: API with binary output
+
+```bash
+curl -X POST http://localhost:8080/api/pdf/compress \
+  -H "X-API-Key: pk_live_abc123..." \
+  -H "Content-Type: application/json" \
+  -d '{
+    "url": "https://example.com/large_document.pdf",
+    "compression": "low",
+    "output": "file"
+  }' \
+  --output compressed.pdf
+```
+
+### Example 3: File upload (Try Now)
 
 ```bash
 curl -X POST http://localhost:8080/api/pdf/compress \
   -H "Authorization: Bearer <token>" \
   -F "file=@large_document.pdf" \
-  -F "quality=MEDIUM"
+  -F "quality=medium"
 ```
 
-### Response
+### Response (output: "url")
 
 ```json
 {
@@ -538,7 +668,7 @@ curl -X POST http://localhost:8080/api/pdf/compress \
   "message": "PDF compressed successfully",
   "data": {
     "file_name": "compressed_1710312000000.pdf",
-    "download_url": "/api/files/download/compressed_1710312000000.pdf",
+    "download_url": "http://localhost:8080/api/files/download/compressed_1710312000000.pdf",
     "file_size_bytes": 156000,
     "page_count": 10,
     "processing_time": "200ms"
@@ -547,43 +677,68 @@ curl -X POST http://localhost:8080/api/pdf/compress \
 }
 ```
 
+### Response (output: "file")
+
+Returns raw PDF bytes with headers:
+- `Content-Type: application/pdf`
+- `Content-Disposition: attachment; filename="compressed.pdf"`
+
 ---
 
 ## 6. Lock PDF
 
-Password-protects a PDF with AES-128 encryption. Optionally restrict printing and copying.
+Password-protects a PDF with AES-128 encryption. Optionally restrict printing and copying. Supports both URL-based (API) and file upload (Try Now).
 
 **Library:** Apache PDFBox (`StandardProtectionPolicy`)
 
 | | |
 |---|---|
 | **Endpoint** | `POST /api/pdf/lock` |
-| **Content-Type** | `multipart/form-data` |
+| **Content-Type** | `application/json` (URL) or `multipart/form-data` (file upload) |
 | **Service Key** | `lock-pdf` |
 | **Free Trial** | 3/day |
 | **Credits** | 2 |
 
-### Parameters
+### Parameters (API — JSON body)
 
 | Parameter | Type | Required | Default | Description |
 |-----------|------|:--------:|---------|-------------|
-| `file` | File | Yes | — | PDF file to lock |
+| `url` | String | Yes | — | Source PDF URL |
 | `password` | String | Yes | — | Password for encryption |
-| `allowPrinting` | Boolean | No | `false` | Allow printing the locked PDF |
-| `allowCopying` | Boolean | No | `false` | Allow copying text from the locked PDF |
+| `output` | String | No | `url` | `"url"` returns download link, `"file"` returns binary PDF |
 
-### Example
+### Parameters (Website Try Now — multipart)
+
+| Parameter | Type | Required | Description |
+|-----------|------|:--------:|-------------|
+| `file` | File | Yes | PDF file to lock |
+| `password` | String | Yes | Password for encryption |
+
+> **Note:** Locked PDFs have printing, copying, and modification disabled.
+
+### Example 1: API with URL
+
+```bash
+curl -X POST http://localhost:8080/api/pdf/lock \
+  -H "X-API-Key: pk_live_abc123..." \
+  -H "Content-Type: application/json" \
+  -d '{
+    "url": "https://example.com/document.pdf",
+    "password": "MySecurePass123",
+    "output": "url"
+  }'
+```
+
+### Example 2: File upload (Try Now)
 
 ```bash
 curl -X POST http://localhost:8080/api/pdf/lock \
   -H "Authorization: Bearer <token>" \
   -F "file=@document.pdf" \
-  -F "password=MySecurePass123" \
-  -F "allowPrinting=true" \
-  -F "allowCopying=false"
+  -F "password=MySecurePass123"
 ```
 
-### Response
+### Response (output: "url")
 
 ```json
 {
@@ -591,7 +746,7 @@ curl -X POST http://localhost:8080/api/pdf/lock \
   "message": "PDF locked successfully",
   "data": {
     "file_name": "encrypted_1710312000000.pdf",
-    "download_url": "/api/files/download/encrypted_1710312000000.pdf",
+    "download_url": "http://localhost:8080/api/files/download/encrypted_1710312000000.pdf",
     "file_size_bytes": 234500,
     "page_count": 8,
     "processing_time": "120ms"
@@ -600,30 +755,57 @@ curl -X POST http://localhost:8080/api/pdf/lock \
 }
 ```
 
+### Response (output: "file")
+
+Returns raw PDF bytes with headers:
+- `Content-Type: application/pdf`
+- `Content-Disposition: attachment; filename="encrypted.pdf"`
+
 ---
 
 ## 7. Unlock PDF
 
-Removes password protection from an encrypted PDF. Requires the correct password.
+Removes password protection from an encrypted PDF. Requires the correct password. Supports both URL-based (API) and file upload (Try Now).
 
 **Library:** Apache PDFBox (`PDDocument`)
 
 | | |
 |---|---|
 | **Endpoint** | `POST /api/pdf/unlock` |
-| **Content-Type** | `multipart/form-data` |
+| **Content-Type** | `application/json` (URL) or `multipart/form-data` (file upload) |
 | **Service Key** | `unlock-pdf` |
 | **Free Trial** | 3/day |
 | **Credits** | 2 |
 
-### Parameters
+### Parameters (API — JSON body)
+
+| Parameter | Type | Required | Default | Description |
+|-----------|------|:--------:|---------|-------------|
+| `url` | String | Yes | — | URL of the encrypted PDF |
+| `password` | String | Yes | — | Password to decrypt the PDF |
+| `output` | String | No | `url` | `"url"` returns download link, `"file"` returns binary PDF |
+
+### Parameters (Website Try Now — multipart)
 
 | Parameter | Type | Required | Description |
 |-----------|------|:--------:|-------------|
 | `file` | File | Yes | Encrypted PDF file |
 | `password` | String | Yes | Password used to encrypt the PDF |
 
-### Example
+### Example 1: API with URL
+
+```bash
+curl -X POST http://localhost:8080/api/pdf/unlock \
+  -H "X-API-Key: pk_live_abc123..." \
+  -H "Content-Type: application/json" \
+  -d '{
+    "url": "http://localhost:8080/api/files/download/encrypted_xxxx.pdf",
+    "password": "MySecurePass123",
+    "output": "url"
+  }'
+```
+
+### Example 2: File upload (Try Now)
 
 ```bash
 curl -X POST http://localhost:8080/api/pdf/unlock \
@@ -632,7 +814,7 @@ curl -X POST http://localhost:8080/api/pdf/unlock \
   -F "password=MySecurePass123"
 ```
 
-### Response
+### Response (output: "url")
 
 ```json
 {
@@ -640,7 +822,7 @@ curl -X POST http://localhost:8080/api/pdf/unlock \
   "message": "PDF unlocked successfully",
   "data": {
     "file_name": "decrypted_1710312000000.pdf",
-    "download_url": "/api/files/download/decrypted_1710312000000.pdf",
+    "download_url": "http://localhost:8080/api/files/download/decrypted_1710312000000.pdf",
     "file_size_bytes": 220000,
     "page_count": 8,
     "processing_time": "90ms"
@@ -649,33 +831,69 @@ curl -X POST http://localhost:8080/api/pdf/unlock \
 }
 ```
 
+### Response (output: "file")
+
+Returns raw PDF bytes with headers:
+- `Content-Type: application/pdf`
+- `Content-Disposition: attachment; filename="decrypted.pdf"`
+
 ---
 
 ## 8. Add Watermark
 
-Adds a text watermark to every page of a PDF with configurable opacity, font size, and rotation.
+Adds a text watermark to every page of a PDF with configurable opacity, font size, rotation, and color. Supports both URL-based (API) and file upload (Try Now).
 
 **Library:** Apache PDFBox (`PDPageContentStream`, `PDExtendedGraphicsState`)
 
 | | |
 |---|---|
 | **Endpoint** | `POST /api/pdf/add-watermark` |
-| **Content-Type** | `multipart/form-data` |
+| **Content-Type** | `application/json` (URL) or `multipart/form-data` (file upload) |
 | **Service Key** | `add-watermark` |
 | **Free Trial** | 2/day |
 | **Credits** | 3 |
 
-### Parameters
+### Parameters (API — JSON body)
 
 | Parameter | Type | Required | Default | Description |
 |-----------|------|:--------:|---------|-------------|
-| `file` | File | Yes | — | PDF file |
+| `url` | String | Yes | — | Source PDF URL |
 | `text` | String | Yes | — | Watermark text (e.g. "CONFIDENTIAL", "DRAFT") |
 | `opacity` | Float | No | `0.3` | Transparency: `0.0` (invisible) to `1.0` (solid) |
 | `fontSize` | Integer | No | `50` | Font size in points |
 | `rotation` | Float | No | `45` | Rotation angle in degrees |
+| `color` | String | No | `#808080` | Hex color code (e.g. `#FF0000` for red) |
+| `output` | String | No | `url` | `"url"` returns download link, `"file"` returns binary PDF |
 
-### Example
+### Parameters (Website Try Now — multipart)
+
+| Parameter | Type | Required | Default | Description |
+|-----------|------|:--------:|---------|-------------|
+| `file` | File | Yes | — | PDF file |
+| `text` | String | Yes | — | Watermark text |
+| `opacity` | Float | No | `0.3` | Transparency |
+| `fontSize` | Integer | No | `50` | Font size |
+| `rotation` | Float | No | `45` | Rotation angle |
+| `color` | String | No | `#808080` | Hex color code |
+
+### Example 1: API with URL
+
+```bash
+curl -X POST http://localhost:8080/api/pdf/add-watermark \
+  -H "X-API-Key: pk_live_abc123..." \
+  -H "Content-Type: application/json" \
+  -d '{
+    "url": "https://example.com/document.pdf",
+    "text": "CONFIDENTIAL",
+    "opacity": 0.3,
+    "fontSize": 50,
+    "rotation": 45,
+    "color": "#FF0000",
+    "output": "url"
+  }'
+```
+
+### Example 2: File upload (Try Now)
 
 ```bash
 curl -X POST http://localhost:8080/api/pdf/add-watermark \
@@ -684,10 +902,11 @@ curl -X POST http://localhost:8080/api/pdf/add-watermark \
   -F "text=CONFIDENTIAL" \
   -F "opacity=0.2" \
   -F "fontSize=60" \
-  -F "rotation=45"
+  -F "rotation=45" \
+  -F "color=#0000FF"
 ```
 
-### Response
+### Response (output: "url")
 
 ```json
 {
@@ -695,7 +914,7 @@ curl -X POST http://localhost:8080/api/pdf/add-watermark \
   "message": "Watermark added successfully",
   "data": {
     "file_name": "watermarked_1710312000000.pdf",
-    "download_url": "/api/files/download/watermarked_1710312000000.pdf",
+    "download_url": "http://localhost:8080/api/files/download/watermarked_1710312000000.pdf",
     "file_size_bytes": 245000,
     "page_count": 5,
     "processing_time": "110ms"
@@ -704,94 +923,65 @@ curl -X POST http://localhost:8080/api/pdf/add-watermark \
 }
 ```
 
----
+### Response (output: "file")
 
-## 9. Remove Watermark
-
-Attempts to remove watermark annotations and optional content groups (OCG) from a PDF.
-
-**Library:** Apache PDFBox (annotation and content stream manipulation)
-
-| | |
-|---|---|
-| **Endpoint** | `POST /api/pdf/remove-watermark` |
-| **Content-Type** | `multipart/form-data` |
-| **Service Key** | `remove-watermark` |
-| **Free Trial** | 2/day |
-| **Credits** | 5 |
-
-### Parameters
-
-| Parameter | Type | Required | Description |
-|-----------|------|:--------:|-------------|
-| `file` | File | Yes | PDF file with watermark |
-
-### How It Works
-
-The service removes watermarks by:
-1. Removing annotations with `Watermark` subtype
-2. Removing Optional Content Groups (OCG) containing "watermark" in their name
-3. Removing document-level watermark catalog entries
-
-> **Note:** This works best on watermarks added as annotations or OCG layers. Watermarks embedded directly into the page content stream may not be fully removable.
-
-### Example
-
-```bash
-curl -X POST http://localhost:8080/api/pdf/remove-watermark \
-  -H "Authorization: Bearer <token>" \
-  -F "file=@watermarked.pdf"
-```
-
-### Response
-
-```json
-{
-  "success": true,
-  "message": "Watermark removed successfully",
-  "data": {
-    "file_name": "no_watermark_1710312000000.pdf",
-    "download_url": "/api/files/download/no_watermark_1710312000000.pdf",
-    "file_size_bytes": 198000,
-    "page_count": 5,
-    "processing_time": "75ms"
-  },
-  "timestamp": "2026-03-13T10:00:00"
-}
-```
+Returns raw PDF bytes with headers:
+- `Content-Type: application/pdf`
+- `Content-Disposition: attachment; filename="watermarked.pdf"`
 
 ---
 
-## 10. PDF to Image
+## 9. PDF to Image
 
-Converts each page of a PDF into an image file.
+Converts each page (or selected pages) of a PDF into an image file. Supports both URL-based (API) and file upload (Try Now).
 
 **Library:** Apache PDFBox (`PDFRenderer`)
 
 | | |
 |---|---|
 | **Endpoint** | `POST /api/pdf/pdf-to-image` |
-| **Content-Type** | `multipart/form-data` |
+| **Content-Type** | `application/json` (URL) or `multipart/form-data` (file upload) |
 | **Service Key** | `pdf-to-image` |
 | **Free Trial** | 3/day |
 | **Credits** | 2 |
 
-### Parameters
+### Parameters (API — JSON body)
+
+| Parameter | Type | Required | Default | Description |
+|-----------|------|:--------:|---------|-------------|
+| `url` | String | Yes | — | Source PDF URL |
+| `format` | String | No | `png` | Image output format: `png`, `jpg`, `jpeg` |
+| `pages` | String | No | `all` | Page selection pattern: `"all"`, `"1-3"`, `"5"`, `"1,3,5-8"` |
+
+### Parameters (Website Try Now — multipart)
 
 | Parameter | Type | Required | Default | Description |
 |-----------|------|:--------:|---------|-------------|
 | `file` | File | Yes | — | PDF file to convert |
-| `format` | String | No | `png` | Output image format: `png`, `jpg`, `gif` |
-| `dpi` | Integer | No | `150` | Image resolution (dots per inch). Higher = better quality, larger files |
+| `format` | String | No | `png` | Image output format: `png`, `jpg`, `jpeg` |
+| `pages` | String | No | `all` | Page selection pattern |
 
-### Example
+### Example 1: API with URL (specific pages)
+
+```bash
+curl -X POST http://localhost:8080/api/pdf/pdf-to-image \
+  -H "X-API-Key: pk_live_abc123..." \
+  -H "Content-Type: application/json" \
+  -d '{
+    "url": "https://pdfapihub.com/sample.pdf",
+    "format": "png",
+    "pages": "1-3"
+  }'
+```
+
+### Example 2: File upload (Try Now)
 
 ```bash
 curl -X POST http://localhost:8080/api/pdf/pdf-to-image \
   -H "Authorization: Bearer <token>" \
   -F "file=@document.pdf" \
-  -F "format=png" \
-  -F "dpi=300"
+  -F "format=jpg" \
+  -F "pages=all"
 ```
 
 ### Response
@@ -805,7 +995,7 @@ Returns a **list** of `PdfProcessingResponse` — one per page.
   "data": [
     {
       "file_name": "page_1_1710312000000.png",
-      "download_url": "/api/files/download/page_1_1710312000000.png",
+      "download_url": "http://localhost:8080/api/files/download/page_1_1710312000000.png",
       "file_size_bytes": 125400,
       "page_count": 1,
       "processing_time": "230ms"
@@ -817,36 +1007,88 @@ Returns a **list** of `PdfProcessingResponse` — one per page.
 
 ---
 
-## 11. Image to PDF
+## 10. Image to PDF
 
-Converts one or more images into a single PDF document. Each image becomes one page.
+Converts one or more images into a single PDF document. Each image becomes one page. Supports page size control and both URL-based (API) and file upload (Try Now).
 
 **Library:** Apache PDFBox (`PDImageXObject`)
 
 | | |
 |---|---|
 | **Endpoint** | `POST /api/pdf/image-to-pdf` |
-| **Content-Type** | `multipart/form-data` |
+| **Content-Type** | `application/json` (URL) or `multipart/form-data` (file upload) |
 | **Service Key** | `image-to-pdf` |
 | **Free Trial** | 3/day |
 | **Credits** | 2 |
 
-### Parameters
+### Parameters (API — JSON body)
 
-| Parameter | Type | Required | Description |
-|-----------|------|:--------:|-------------|
-| `files` | File[] | Yes | One or more image files (PNG, JPG, GIF, BMP, TIFF) |
+| Parameter | Type | Required | Default | Description |
+|-----------|------|:--------:|---------|-------------|
+| `urls` | String[] | Yes | — | One or more publicly reachable image URLs |
+| `page_size` | String | No | `fit` | Page size: `fit` (match image), `A4`, `Letter`, `Legal`, `A3`, `A5` |
+| `output` | String | No | `url` | `"url"` returns download link, `"file"` returns binary PDF |
 
-### Example
+### Parameters (Website Try Now — multipart)
+
+| Parameter | Type | Required | Default | Description |
+|-----------|------|:--------:|---------|-------------|
+| `files` | File[] | Yes | — | One or more image files (PNG, JPG, GIF, BMP, TIFF, WebP) |
+| `pageSize` | String | No | `fit` | Page size: `fit`, `A4`, `Letter`, `Legal`, `A3`, `A5` |
+
+### Page Sizes
+
+| Size | Dimensions |
+|------|-----------|
+| `fit` | Matches image dimensions (default) |
+| `A4` | 595 × 842 pt (210 × 297 mm) |
+| `Letter` | 612 × 792 pt (8.5 × 11 in) |
+| `Legal` | 612 × 1008 pt (8.5 × 14 in) |
+| `A3` | 842 × 1191 pt (297 × 420 mm) |
+| `A5` | 420 × 595 pt (148 × 210 mm) |
+
+> When a page size is specified, images are scaled to fit within the page while preserving aspect ratio, and centered.
+
+### Example 1: API with URLs
+
+```bash
+curl -X POST http://localhost:8080/api/pdf/image-to-pdf \
+  -H "X-API-Key: pk_live_abc123..." \
+  -H "Content-Type: application/json" \
+  -d '{
+    "urls": [
+      "https://example.com/image1.png",
+      "https://example.com/image2.jpg"
+    ],
+    "page_size": "A4",
+    "output": "url"
+  }'
+```
+
+### Example 2: API with binary output
+
+```bash
+curl -X POST http://localhost:8080/api/pdf/image-to-pdf \
+  -H "X-API-Key: pk_live_abc123..." \
+  -H "Content-Type: application/json" \
+  -d '{
+    "urls": ["https://example.com/photo.jpg"],
+    "output": "file"
+  }' \
+  --output images.pdf
+```
+
+### Example 3: File upload (Try Now)
 
 ```bash
 curl -X POST http://localhost:8080/api/pdf/image-to-pdf \
   -H "Authorization: Bearer <token>" \
   -F "files=@photo1.jpg" \
-  -F "files=@photo2.png"
+  -F "files=@photo2.png" \
+  -F "pageSize=A4"
 ```
 
-### Response
+### Response (output: "url")
 
 ```json
 {
@@ -854,7 +1096,7 @@ curl -X POST http://localhost:8080/api/pdf/image-to-pdf \
   "message": "Images converted to PDF successfully",
   "data": {
     "file_name": "images_to_pdf_1710312000000.pdf",
-    "download_url": "/api/files/download/images_to_pdf_1710312000000.pdf",
+    "download_url": "http://localhost:8080/api/files/download/images_to_pdf_1710312000000.pdf",
     "file_size_bytes": 345600,
     "page_count": 2,
     "processing_time": "180ms"
@@ -863,108 +1105,11 @@ curl -X POST http://localhost:8080/api/pdf/image-to-pdf \
 }
 ```
 
----
+### Response (output: "file")
 
-## 12. PDF OCR
-
-Extracts text from scanned/image-based PDF files using Optical Character Recognition.
-
-**Library:** Tess4J (Tesseract wrapper) + Apache PDFBox (PDF rendering)
-
-| | |
-|---|---|
-| **Endpoint** | `POST /api/pdf/pdf-ocr` |
-| **Content-Type** | `multipart/form-data` |
-| **Service Key** | `pdf-ocr` |
-| **Free Trial** | 2/day |
-| **Credits** | 5 |
-
-### Parameters
-
-| Parameter | Type | Required | Description |
-|-----------|------|:--------:|-------------|
-| `file` | File | Yes | Scanned PDF file |
-
-### Example
-
-```bash
-curl -X POST http://localhost:8080/api/pdf/pdf-ocr \
-  -H "Authorization: Bearer <token>" \
-  -F "file=@scanned_document.pdf"
-```
-
-### Response
-
-```json
-{
-  "success": true,
-  "message": "PDF OCR completed successfully",
-  "data": {
-    "extracted_text": "--- Page 1 ---\nThis is the text from page 1...",
-    "page_count": 2,
-    "word_count": 450,
-    "metadata": {
-      "source_file": "scanned_document.pdf",
-      "total_pages": "2",
-      "ocr_language": "eng"
-    },
-    "processing_time": "3200ms"
-  },
-  "timestamp": "2026-03-13T10:00:00"
-}
-```
-
----
-
-## 13. Image OCR
-
-Extracts text from an image file (PNG, JPG, TIFF, BMP, GIF) using Optical Character Recognition.
-
-**Library:** Tess4J (Tesseract wrapper)
-
-| | |
-|---|---|
-| **Endpoint** | `POST /api/pdf/image-ocr` |
-| **Content-Type** | `multipart/form-data` |
-| **Service Key** | `image-ocr` |
-| **Free Trial** | 2/day |
-| **Credits** | 5 |
-
-### Parameters
-
-| Parameter | Type | Required | Description |
-|-----------|------|:--------:|-------------|
-| `file` | File | Yes | Image file (PNG, JPG, TIFF, BMP, GIF) |
-
-### Example
-
-```bash
-curl -X POST http://localhost:8080/api/pdf/image-ocr \
-  -H "Authorization: Bearer <token>" \
-  -F "file=@receipt.jpg"
-```
-
-### Response
-
-```json
-{
-  "success": true,
-  "message": "Image OCR completed successfully",
-  "data": {
-    "extracted_text": "ACME Store\n123 Main Street\nTotal: $45.99",
-    "page_count": 1,
-    "word_count": 8,
-    "metadata": {
-      "source_file": "receipt.jpg",
-      "image_width": "1200",
-      "image_height": "1600",
-      "ocr_language": "eng"
-    },
-    "processing_time": "1500ms"
-  },
-  "timestamp": "2026-03-13T10:00:00"
-}
-```
+Returns raw PDF bytes with headers:
+- `Content-Type: application/pdf`
+- `Content-Disposition: attachment; filename="images_to_pdf.pdf"`
 
 ---
 
@@ -993,54 +1138,6 @@ curl -X POST http://localhost:8080/api/pdf/image-ocr \
 
 ---
 
-## OCR Setup
-
-PDF OCR and Image OCR require **Tesseract** to be installed on the system.
-
-### Installation
-
-**macOS:**
-```bash
-brew install tesseract
-```
-
-**Ubuntu/Debian:**
-```bash
-sudo apt-get install tesseract-ocr
-```
-
-**Docker:**
-```dockerfile
-RUN apt-get update && apt-get install -y tesseract-ocr
-```
-
-### Configuration
-
-In `application.yaml`:
-
-```yaml
-app:
-  ocr:
-    tessdata-path: ${TESSDATA_PATH:/usr/share/tesseract-ocr/4.00/tessdata}
-    language: eng
-```
-
-### Additional Languages
-
-To add more OCR languages (e.g. Hindi, Tamil):
-
-```bash
-# macOS
-brew install tesseract-lang
-
-# Ubuntu
-sudo apt-get install tesseract-ocr-hin tesseract-ocr-tam
-```
-
-Then update the `language` config: `eng+hin+tam`
-
----
-
 ## File Locations
 
 | Component | Path |
@@ -1054,10 +1151,7 @@ Then update the `language` config: `eng+hin+tam`
 | 5. Compress PDF | `backend/src/main/java/com/dreamtusk/demo/service/PdfCompressService.java` |
 | 6-7. Lock/Unlock PDF | `backend/src/main/java/com/dreamtusk/demo/service/PdfEncryptionService.java` |
 | 8. Add Watermark | `backend/src/main/java/com/dreamtusk/demo/service/PdfWatermarkService.java` |
-| 9. Remove Watermark | `backend/src/main/java/com/dreamtusk/demo/service/WatermarkRemoveService.java` |
 | 10. PDF to Image | `backend/src/main/java/com/dreamtusk/demo/service/PdfToImageService.java` |
 | 11. Image to PDF | `backend/src/main/java/com/dreamtusk/demo/service/ImageToPdfService.java` |
-| 12. PDF OCR | `backend/src/main/java/com/dreamtusk/demo/service/PdfOcrService.java` |
-| 13. Image OCR | `backend/src/main/java/com/dreamtusk/demo/service/ImageOcrService.java` |
 | Service Config | `backend/src/main/java/com/dreamtusk/demo/config/ServiceConfig.java` |
 | Pricing Config | `backend/src/main/resources/application.yaml` (under `app.services`) |

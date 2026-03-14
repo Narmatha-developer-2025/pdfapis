@@ -1,0 +1,33 @@
+meta {
+  name: Compress PDF - URL (API Key)
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/pdf/compress
+  body: json
+  auth: bearer
+}
+
+headers {
+  X-API-Key: {{apiKey}}
+  Content-Type: application/json
+}
+
+auth:bearer {
+  token: eyJhbGciOiJIUzI1NiJ9.eyJ0eXBlIjoiQUNDRVNTIiwiZW1haWwiOiJ2ZW5rYXRlc2guckBkcmVhbXR1c2suY29tIiwic3ViIjoidmVua2F0ZXNoLnIiLCJpYXQiOjE3NzMzODkxMzIsImV4cCI6MTc3MzM5MjczMn0.bNKxegi4GA-Ta5uCbm3T6eV--9Xb6g23c6qGs7KDwJc
+}
+
+body:json {
+  {
+    "url": "http://localhost:8080/api/files/download/compressed_1773395163338.pdf",
+    "compression": "low",
+    "output": "url"
+  }
+}
+
+vars:pre-request {
+  apiKey: pk_PA3-eWN4JoVEmbryRzJWF2TqRa1y2OUyrdNXb7Afh4c
+  baseUrl: http://localhost:8080/api
+}

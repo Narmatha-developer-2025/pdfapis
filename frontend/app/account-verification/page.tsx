@@ -6,7 +6,7 @@ import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { authService } from "@/lib/api"
-import { setAuth } from "@/lib/auth"
+import { setAuth, redirectToAdmin } from "@/lib/auth"
 import { FileText, Loader2, CheckCircle2, XCircle, ShieldCheck } from "lucide-react"
 
 function VerificationContent() {
@@ -25,9 +25,11 @@ function VerificationContent() {
 
     try {
       const response = await authService.verifyEmail(token)
-      const { token: accessToken, refresh_token, username, email } = response.data
-      setAuth(accessToken, refresh_token, { username, email })
+      const { token: accessToken, refresh_token, username, email, profile_image } = response.data
+      const userData = { username, email, profileImage: profile_image }
+      setAuth(accessToken, refresh_token, userData)
       setVerified(true)
+      redirectToAdmin(accessToken, refresh_token, userData)
     } catch (err: any) {
       setError(err.response?.data?.message || "Verification failed. Please try again.")
     } finally {

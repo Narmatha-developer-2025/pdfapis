@@ -1,0 +1,198 @@
+"use client"
+
+import { useEffect, useState } from "react"
+import Link from "next/link"
+import { useRouter } from "next/navigation"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { isAuthenticated, getUser, clearAuth } from "@/lib/auth"
+import { apiKeyService, creditService, FRONTEND_URL } from "@/lib/api"
+import {
+  FileText,
+  Key,
+  CreditCard,
+  Activity,
+  LogOut,
+  ExternalLink,
+} from "lucide-react"
+
+export default function AdminHomePage() {
+  const router = useRouter()
+  const [username, setUsername] = useState<string | null>(null)
+  const [profileImage, setProfileImage] = useState<string | null>(null)
+  const [stats, setStats] = useState({ keys: 0, balance: 0 })
+
+  useEffect(() => {
+    if (!isAuthenticated()) {
+      window.location.href = `${FRONTEND_URL}/login`
+      return
+    }
+    const user = getUser()
+    if (user) {
+      setUsername(user.username)
+      setProfileImage(user.profileImage || null)
+    }
+    loadStats()
+  }, [])
+
+  const loadStats = async () => {
+    try {
+      const [keysRes, creditsRes] = await Promise.allSettled([
+        apiKeyService.getAll(),
+        creditService.getBalance(),
+      ])
+      setStats({
+        keys: keysRes.status === 'fulfilled' ? keysRes.value.data.data?.length || 0 : 0,
+        balance: creditsRes.status === 'fulfilled' ? creditsRes.value.data.data?.balance || 0 : 0,
+      })
+    } catch {}
+  }
+
+  const handleLogout = () => {
+    clearAuth()
+    window.location.href = `${FRONTEND_URL}/login?logout=true`
+  }
+
+  return (
+    <div className="flex flex-col min-h-screen">
+      <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur">
+        <div className="container flex h-16 items-center justify-between">
+          <Link href="/" className="flex items-center gap-2">
+            <FileText className="h-6 w-6 text-primary" />
+            <span className="text-xl font-bold">PDF API Hub</span>
+
+          </Link>
+          <nav className="flex items-center gap-4">
+            <Link href="/keys" className="text-sm font-medium hover:text-primary transition-colors">
+              API Keys
+            </Link>
+            <Link href="/credits" className="text-sm font-medium hover:text-primary transition-colors">
+              Credits
+            </Link>
+            <Link href="/purchase" className="text-sm font-medium hover:text-primary transition-colors">
+              Purchase
+            </Link>
+            <a href={FRONTEND_URL + '/docs'} className="text-sm font-medium hover:text-primary transition-colors flex items-center gap-1">
+              Docs <ExternalLink className="h-3 w-3" />
+            </a>
+            <a href={FRONTEND_URL + '/tools'} className="text-sm font-medium hover:text-primary transition-colors flex items-center gap-1">
+              Try Now <ExternalLink className="h-3 w-3" />
+            </a>
+            {username && (
+              <div className="flex items-center gap-3">
+                <span className="flex items-center gap-2 text-sm text-muted-foreground">
+                  {profileImage ? (
+                    <img src={profileImage} alt={username || ''} className="h-7 w-7 rounded-full object-cover" />
+                  ) : (
+                    <span className="h-7 w-7 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-xs font-semibold">
+                      {username?.charAt(0).toUpperCase()}
+                    </span>
+                  )}
+                  {username}
+                </span>
+                <Button variant="ghost" size="sm" onClick={handleLogout}>
+                  <LogOut className="h-4 w-4 mr-2" />
+                  Logout
+                </Button>
+              </div>
+            )}
+          </nav>
+        </div>
+      </header>
+
+      <main className="container py-8">
+        <div className="mb-8">
+          <h1 className="text-3xl font-bold tracking-tight">Dashboard</h1>
+          <p className="text-muted-foreground mt-2">
+            Manage your API keys, monitor credits, and track usage.
+          </p>
+        </div>
+
+        <div className="grid gap-6 md:grid-cols-3 mb-8">
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">API Keys</CardTitle>
+              <Key className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">{stats.keys}</div>
+              <p className="text-xs text-muted-foreground">Active keys</p>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Credit Balance</CardTitle>
+              <CreditCard className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">{stats.balance.toLocaleString()}</div>
+              <p className="text-xs text-muted-foreground">Credits remaining</p>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Status</CardTitle>
+              <Activity className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold text-green-600">Active</div>
+              <p className="text-xs text-muted-foreground">All systems operational</p>
+            </CardContent>
+          </Card>
+        </div>
+
+        <div className="grid gap-6 md:grid-cols-3">
+          <Link href="/keys">
+            <Card className="hover:border-primary/50 transition-colors cursor-pointer">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Key className="h-5 w-5 text-primary" />
+                  Manage API Keys
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="text-sm text-muted-foreground">
+                  Create, view, and revoke API keys for accessing PDF processing endpoints.
+                </p>
+              </CardContent>
+            </Card>
+          </Link>
+
+          <Link href="/credits">
+            <Card className="hover:border-primary/50 transition-colors cursor-pointer">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <CreditCard className="h-5 w-5 text-primary" />
+                  Credits & Usage
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="text-sm text-muted-foreground">
+                  View your credit balance, transaction history, and usage statistics.
+                </p>
+              </CardContent>
+            </Card>
+          </Link>
+
+          <Link href="/purchase">
+            <Card className="hover:border-primary/50 transition-colors cursor-pointer">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <CreditCard className="h-5 w-5 text-green-600" />
+                  Purchase Credits
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="text-sm text-muted-foreground">
+                  Buy credits to use with your API keys. Choose from Starter, Pro, or Pro Max plans.
+                </p>
+              </CardContent>
+            </Card>
+          </Link>
+        </div>
+      </main>
+    </div>
+  )
+}

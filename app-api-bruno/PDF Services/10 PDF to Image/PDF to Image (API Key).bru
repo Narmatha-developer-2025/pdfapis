@@ -1,0 +1,21 @@
+meta {
+  name: PDF to Image (API Key)
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/pdf/pdf-to-image
+  body: multipartForm
+  auth: none
+}
+
+headers {
+  X-API-Key: {{apiKey}}
+}
+
+body:multipart-form {
+  file: @file(/path/to/document.pdf)
+  format: png
+  dpi: 150
+}

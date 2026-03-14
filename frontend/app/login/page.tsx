@@ -1,16 +1,16 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect, Suspense } from "react"
 import Link from "next/link"
-import { useRouter } from "next/navigation"
-import { SignIn } from "@clerk/nextjs"
+import { useRouter, useSearchParams } from "next/navigation"
+import { SignIn, useAuth, useClerk } from "@clerk/nextjs"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Separator } from "@/components/ui/separator"
 import { authService } from "@/lib/api"
-import { setAuth } from "@/lib/auth"
+import { setAuth, redirectToAdmin, isAuthenticated, clearAuth, getToken, getRefreshToken, getUser } from "@/lib/auth"
 import { FileText, Loader2, Mail } from "lucide-react"
 
 const clerkAppearance = {
@@ -51,9 +51,39 @@ const clerkAppearance = {
   },
 }
 
-export default function LoginPage() {
+function LoginContent() {
   const router = useRouter()
+  const searchParams = useSearchParams()
+  const { isSignedIn, isLoaded: clerkLoaded } = useAuth()
+  const { signOut: clerkSignOut } = useClerk()
   const [loading, setLoading] = useState(false)
+  const [clerkCleared, setClerkCleared] = useState(false)
+
+  useEffect(() => {
+    const isLogout = searchParams.get("logout") === "true"
+    const isSessionExpired = searchParams.get("session_expired") === "true"
+    if (isLogout || isSessionExpired) {
+      clearAuth()
+      window.history.replaceState({}, "", "/login")
+    } else if (isAuthenticated()) {
+      const token = getToken()
+      const refreshToken = getRefreshToken()
+      const user = getUser()
+      if (token && refreshToken && user) {
+        redirectToAdmin(token, refreshToken, user)
+      }
+    }
+  }, [])
+
+  // If our app has no auth but Clerk still has a session, sign out of Clerk
+  useEffect(() => {
+    if (!clerkLoaded) return
+    if (isSignedIn && !isAuthenticated()) {
+      clerkSignOut({ redirect: false }).then(() => setClerkCleared(true))
+    } else {
+      setClerkCleared(true)
+    }
+  }, [clerkLoaded, isSignedIn])
   const [resending, setResending] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [needsVerification, setNeedsVerification] = useState(false)
@@ -73,9 +103,10 @@ export default function LoginPage() {
 
     try {
       const response = await authService.login({ username, password })
-      const { token, refresh_token, username: user, email } = response.data
-      setAuth(token, refresh_token, { username: user, email })
-      router.push("/tools")
+      const { token, refresh_token, username: user, email, profile_image } = response.data
+      const userData = { username: user, email, profileImage: profile_image }
+      setAuth(token, refresh_token, userData)
+      redirectToAdmin(token, refresh_token, userData)
     } catch (err: any) {
       const data = err.response?.data
       if (data?.needs_verification) {
@@ -238,10 +269,17 @@ export default function LoginPage() {
 
                 <div className="md:pl-8 space-y-1">
                   {/* <h3 className="text-sm font-medium text-muted-foreground mb-4 hidden md:block">Or continue with social login</h3> */}
-                  <SignIn
-                    forceRedirectUrl="/sso-callback"
-                    appearance={clerkAppearance}
-                  />
+                  {clerkCleared ? (
+                    <SignIn
+                      routing="hash"
+                      fallbackRedirectUrl="/sso-callback"
+                      appearance={clerkAppearance}
+                    />
+                  ) : (
+                    <div className="flex items-center justify-center py-8">
+                      <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
@@ -249,5 +287,13 @@ export default function LoginPage() {
         </Card>
       </main>
     </div>
+  )
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense fallback={<div className="flex min-h-screen items-center justify-center"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>}>
+      <LoginContent />
+    </Suspense>
   )
 }

@@ -1,6 +1,7 @@
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { AuthRedirect } from "@/components/auth-redirect"
 import {
   FileText,
   Scissors,
@@ -48,6 +49,7 @@ export default function Home() {
 
   return (
     <div className="flex flex-col min-h-screen">
+      <AuthRedirect />
       {/* Header */}
       <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
         <div className="container flex h-16 items-center justify-between">

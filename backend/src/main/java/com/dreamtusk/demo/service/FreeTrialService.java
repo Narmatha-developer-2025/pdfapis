@@ -30,6 +30,10 @@ public class FreeTrialService {
     @Transactional
     public void consumeFreeTrial(String serviceName) {
         User user = getCurrentUser();
+
+        // Skip trial limit for admin/dev user
+        if (user.getId() == 1) return;
+
         int limit = serviceConfig.getFreeTrialLimit(serviceName);
         LocalDate today = LocalDate.now();
 

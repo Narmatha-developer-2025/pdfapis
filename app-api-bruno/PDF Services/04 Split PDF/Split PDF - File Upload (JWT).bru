@@ -1,0 +1,30 @@
+meta {
+  name: Split PDF - File Upload (JWT)
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/pdf/split
+  body: multipartForm
+  auth: bearer
+}
+
+headers {
+  X-API-Key: {{apiKey}}
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:multipart-form {
+  file: @file(/path/to/document.pdf)
+  mode: each
+}
+
+vars:pre-request {
+  baseUrl: http://localhost:8080/api
+  token: eyJhbGciOiJIUzI1NiJ9.eyJ0eXBlIjoiQUNDRVNTIiwiZW1haWwiOiJ2ZW5rYXRlc2guckBkcmVhbXR1c2suY29tIiwic3ViIjoidmVua2F0ZXNoLnIiLCJpYXQiOjE3NzMzODkxMzIsImV4cCI6MTc3MzM5MjczMn0.bNKxegi4GA-Ta5uCbm3T6eV--9Xb6g23c6qGs7KDwJc
+  apiKey: pk_PA3-eWN4JoVEmbryRzJWF2TqRa1y2OUyrdNXb7Afh4c
+}

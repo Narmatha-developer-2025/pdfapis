@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useClerk } from "@clerk/nextjs"
-import { pdfService, downloadFile, authService } from "@/lib/api"
+import { pdfService, downloadFile, authService, ADMIN_URL } from "@/lib/api"
 import { isAuthenticated, getUser, getRefreshToken, clearAuth } from "@/lib/auth"
 import { formatBytes } from "@/lib/utils"
 import {
@@ -21,7 +21,6 @@ import {
   XCircle,
   FileCheck,
   LogOut,
-  User,
   Image,
   FileUp,
   Merge,
@@ -30,16 +29,16 @@ import {
   Lock,
   Unlock,
   Droplets,
-  Eraser,
-  ScanText,
   ImageIcon,
   FileSearch,
   Code,
   AlertCircle,
+  Plus,
 } from "lucide-react"
 
 const TOOLS = [
-  { id: "generate-pdf", label: "Generate PDF", icon: Code, freeLimit: 3 },
+  { id: "url-to-pdf", label: "URL to PDF", icon: Code, freeLimit: 3 },
+  { id: "html-to-pdf", label: "HTML to PDF", icon: FileText, freeLimit: 3 },
   { id: "parse-extract", label: "Parse & Extract", icon: FileSearch, freeLimit: 2 },
   { id: "merge", label: "Merge", icon: Merge, freeLimit: 2 },
   { id: "split", label: "Split", icon: Scissors, freeLimit: 2 },
@@ -47,11 +46,8 @@ const TOOLS = [
   { id: "lock", label: "Lock", icon: Lock, freeLimit: 3 },
   { id: "unlock", label: "Unlock", icon: Unlock, freeLimit: 3 },
   { id: "add-watermark", label: "Add WM", icon: Droplets, freeLimit: 2 },
-  { id: "remove-watermark", label: "Remove WM", icon: Eraser, freeLimit: 2 },
   { id: "pdf-to-image", label: "PDF to Image", icon: Image, freeLimit: 3 },
   { id: "image-to-pdf", label: "Image to PDF", icon: FileUp, freeLimit: 3 },
-  { id: "pdf-ocr", label: "PDF OCR", icon: ScanText, freeLimit: 2 },
-  { id: "image-ocr", label: "Image OCR", icon: ImageIcon, freeLimit: 2 },
 ]
 
 export default function ToolsPage() {
@@ -59,9 +55,12 @@ export default function ToolsPage() {
   const { signOut } = useClerk()
   const [loading, setLoading] = useState(false)
   const [username, setUsername] = useState<string | null>(null)
+  const [profileImage, setProfileImage] = useState<string | null>(null)
   const [result, setResult] = useState<any>(null)
   const [error, setError] = useState<string | null>(null)
-  const [activeTab, setActiveTab] = useState("generate-pdf")
+  const [activeTab, setActiveTab] = useState("url-to-pdf")
+  const [mergeFiles, setMergeFiles] = useState<File[]>([])
+  const [imageToPdfFiles, setImageToPdfFiles] = useState<File[]>([])
 
   useEffect(() => {
     if (!isAuthenticated()) {
@@ -69,7 +68,10 @@ export default function ToolsPage() {
       return
     }
     const user = getUser()
-    if (user) setUsername(user.username)
+    if (user) {
+      setUsername(user.username)
+      setProfileImage(user.profileImage || null)
+    }
   }, [router])
 
   const handleLogout = async () => {
@@ -85,6 +87,8 @@ export default function ToolsPage() {
   const resetState = () => {
     setError(null)
     setResult(null)
+    setMergeFiles([])
+    setImageToPdfFiles([])
   }
 
   const handleDownload = (url: string, filename: string) => {
@@ -103,9 +107,9 @@ export default function ToolsPage() {
     const formData = new FormData(e.currentTarget)
     const file = formData.get('file') as File
     const format = formData.get('format') as string
-    const dpi = parseInt(formData.get('dpi') as string)
+    const pages = formData.get('pages') as string || 'all'
     try {
-      const response = await pdfService.pdfToImage(file, format, dpi)
+      const response = await pdfService.pdfToImage(file, format, pages)
       setResult(response.data.data)
     } catch (err: any) {
       setError(getErrorMessage(err, 'Failed to convert PDF to images'))
@@ -114,11 +118,15 @@ export default function ToolsPage() {
 
   const handleImageToPdf = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
+    if (imageToPdfFiles.length < 1) {
+      setError('At least 1 image file is required')
+      return
+    }
     setLoading(true); resetState()
     const formData = new FormData(e.currentTarget)
-    const files = formData.getAll('files') as File[]
+    const pageSize = formData.get('pageSize') as string || 'fit'
     try {
-      const response = await pdfService.imageToPdf(files)
+      const response = await pdfService.imageToPdf(imageToPdfFiles, pageSize)
       setResult(response.data.data)
     } catch (err: any) {
       setError(getErrorMessage(err, 'Failed to convert images to PDF'))
@@ -127,11 +135,13 @@ export default function ToolsPage() {
 
   const handleMerge = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
+    if (mergeFiles.length < 2) {
+      setError('At least 2 PDF files are required for merging')
+      return
+    }
     setLoading(true); resetState()
-    const formData = new FormData(e.currentTarget)
-    const files = formData.getAll('files') as File[]
     try {
-      const response = await pdfService.merge(files)
+      const response = await pdfService.merge(mergeFiles)
       setResult(response.data.data)
     } catch (err: any) {
       setError(getErrorMessage(err, 'Failed to merge PDFs'))
@@ -143,9 +153,16 @@ export default function ToolsPage() {
     setLoading(true); resetState()
     const formData = new FormData(e.currentTarget)
     const file = formData.get('file') as File
-    const pagesPerSplit = parseInt(formData.get('pagesPerSplit') as string)
+    const splitMode = formData.get('splitMode') as string
+    const pages = formData.get('pages') as string
+    const chunks = formData.get('chunks') as string
     try {
-      const response = await pdfService.split(file, pagesPerSplit)
+      const response = await pdfService.split(
+        file,
+        splitMode === 'pages' ? pages : undefined,
+        splitMode === 'each' ? 'each' : undefined,
+        splitMode === 'chunks' ? parseInt(chunks) : undefined,
+      )
       setResult(response.data.data)
     } catch (err: any) {
       setError(getErrorMessage(err, 'Failed to split PDF'))
@@ -172,10 +189,8 @@ export default function ToolsPage() {
     const formData = new FormData(e.currentTarget)
     const file = formData.get('file') as File
     const password = formData.get('password') as string
-    const allowPrinting = formData.get('allowPrinting') === 'on'
-    const allowCopying = formData.get('allowCopying') === 'on'
     try {
-      const response = await pdfService.lock(file, password, { allowPrinting, allowCopying })
+      const response = await pdfService.lock(file, password)
       setResult(response.data.data)
     } catch (err: any) {
       setError(getErrorMessage(err, 'Failed to lock PDF'))
@@ -196,19 +211,6 @@ export default function ToolsPage() {
     } finally { setLoading(false) }
   }
 
-  const handleRemoveWatermark = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault()
-    setLoading(true); resetState()
-    const formData = new FormData(e.currentTarget)
-    const file = formData.get('file') as File
-    try {
-      const response = await pdfService.removeWatermark(file)
-      setResult(response.data.data)
-    } catch (err: any) {
-      setError(getErrorMessage(err, 'Failed to remove watermark'))
-    } finally { setLoading(false) }
-  }
-
   const handleAddWatermark = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     setLoading(true); resetState()
@@ -218,37 +220,12 @@ export default function ToolsPage() {
     const opacity = parseFloat(formData.get('opacity') as string)
     const fontSize = parseInt(formData.get('fontSize') as string)
     const rotation = parseFloat(formData.get('rotation') as string)
+    const color = formData.get('color') as string
     try {
-      const response = await pdfService.addWatermark(file, text, { opacity, fontSize, rotation })
+      const response = await pdfService.addWatermark(file, text, { opacity, fontSize, rotation, color })
       setResult(response.data.data)
     } catch (err: any) {
       setError(getErrorMessage(err, 'Failed to add watermark'))
-    } finally { setLoading(false) }
-  }
-
-  const handlePdfOcr = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault()
-    setLoading(true); resetState()
-    const formData = new FormData(e.currentTarget)
-    const file = formData.get('file') as File
-    try {
-      const response = await pdfService.pdfOcr(file)
-      setResult(response.data.data)
-    } catch (err: any) {
-      setError(getErrorMessage(err, 'Failed to OCR PDF'))
-    } finally { setLoading(false) }
-  }
-
-  const handleImageOcr = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault()
-    setLoading(true); resetState()
-    const formData = new FormData(e.currentTarget)
-    const file = formData.get('file') as File
-    try {
-      const response = await pdfService.imageOcr(file)
-      setResult(response.data.data)
-    } catch (err: any) {
-      setError(getErrorMessage(err, 'Failed to OCR image'))
     } finally { setLoading(false) }
   }
 
@@ -267,30 +244,44 @@ export default function ToolsPage() {
     } finally { setLoading(false) }
   }
 
-  const handleGeneratePdf = async (e: React.FormEvent<HTMLFormElement>) => {
+  const handleUrlToPdf = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     setLoading(true); resetState()
     const formData = new FormData(e.currentTarget)
-    const sourceType = formData.get('sourceType') as string
     const request: any = {
+      url: formData.get('url') as string,
       output_format: 'url',
       view_port_width: parseInt(formData.get('viewPortWidth') as string) || 1080,
       view_port_height: parseInt(formData.get('viewPortHeight') as string) || 720,
       wait_till: parseInt(formData.get('waitTill') as string) || 0,
       output_filename: (formData.get('outputFilename') as string) || undefined,
     }
-    if (sourceType === 'url') {
-      request.url = formData.get('url') as string
-    } else {
-      request.html_content = formData.get('htmlContent') as string
-      const css = formData.get('cssContent') as string
-      if (css) request.css_content = css
-    }
     try {
       const response = await pdfService.generatePdf(request)
       setResult(response.data.data)
     } catch (err: any) {
-      setError(getErrorMessage(err, 'Failed to generate PDF'))
+      setError(getErrorMessage(err, 'Failed to generate PDF from URL'))
+    } finally { setLoading(false) }
+  }
+
+  const handleHtmlToPdf = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault()
+    setLoading(true); resetState()
+    const formData = new FormData(e.currentTarget)
+    const request: any = {
+      html_content: formData.get('htmlContent') as string,
+      output_format: 'url',
+      view_port_width: parseInt(formData.get('viewPortWidth') as string) || 1080,
+      view_port_height: parseInt(formData.get('viewPortHeight') as string) || 720,
+      output_filename: (formData.get('outputFilename') as string) || undefined,
+    }
+    const css = formData.get('cssContent') as string
+    if (css) request.css_content = css
+    try {
+      const response = await pdfService.generatePdf(request)
+      setResult(response.data.data)
+    } catch (err: any) {
+      setError(getErrorMessage(err, 'Failed to generate PDF from HTML'))
     } finally { setLoading(false) }
   }
 
@@ -410,13 +401,19 @@ export default function ToolsPage() {
             <Link href="/docs" className="text-sm font-medium hover:text-primary transition-colors">
               Documentation
             </Link>
-            <Link href="/keys">
-              <Button variant="outline">API Keys</Button>
-            </Link>
+            <a href={ADMIN_URL} className="text-sm font-medium hover:text-primary transition-colors">
+              Dashboard
+            </a>
             {username && (
               <div className="flex items-center gap-3">
-                <span className="flex items-center gap-1 text-sm text-muted-foreground">
-                  <User className="h-4 w-4" />
+                <span className="flex items-center gap-2 text-sm text-muted-foreground">
+                  {profileImage ? (
+                    <img src={profileImage} alt={username} className="h-7 w-7 rounded-full object-cover" />
+                  ) : (
+                    <span className="h-7 w-7 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-xs font-semibold">
+                      {username.charAt(0).toUpperCase()}
+                    </span>
+                  )}
                   {username}
                 </span>
                 <Button variant="ghost" size="sm" onClick={handleLogout}>
@@ -458,7 +455,7 @@ export default function ToolsPage() {
                 <div className="flex items-center justify-between">
                   <div>
                     <CardTitle>PDF to Image</CardTitle>
-                    <CardDescription>Convert each page of a PDF into an image file</CardDescription>
+                    <CardDescription>Convert each page of a PDF into an image file (PNG, JPG)</CardDescription>
                   </div>
                   <FreeTrialBadge limit={3} />
                 </div>
@@ -475,12 +472,11 @@ export default function ToolsPage() {
                       <select id="pti-format" name="format" className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm mt-2">
                         <option value="png">PNG</option>
                         <option value="jpg">JPG</option>
-                        <option value="gif">GIF</option>
                       </select>
                     </div>
                     <div>
-                      <Label htmlFor="pti-dpi">DPI (Resolution)</Label>
-                      <Input id="pti-dpi" name="dpi" type="number" min="72" max="600" defaultValue="150" className="mt-2" />
+                      <Label htmlFor="pti-pages">Pages</Label>
+                      <Input id="pti-pages" name="pages" type="text" placeholder="all (e.g. 1-3, 5)" defaultValue="all" className="mt-2" />
                     </div>
                   </div>
                   <TryNowButton />
@@ -497,7 +493,7 @@ export default function ToolsPage() {
                 <div className="flex items-center justify-between">
                   <div>
                     <CardTitle>Image to PDF</CardTitle>
-                    <CardDescription>Convert one or more images into a PDF document</CardDescription>
+                    <CardDescription>Convert one or more images into a PDF document (PNG, JPG, BMP, GIF, TIFF)</CardDescription>
                   </div>
                   <FreeTrialBadge limit={3} />
                 </div>
@@ -505,8 +501,52 @@ export default function ToolsPage() {
               <CardContent>
                 <form onSubmit={handleImageToPdf} className="space-y-4">
                   <div>
-                    <Label htmlFor="itp-files">Select Image Files</Label>
-                    <Input id="itp-files" name="files" type="file" accept="image/*" multiple required className="mt-2" />
+                    <Label>Select Image Files</Label>
+                    <div className="mt-2">
+                      <label className="inline-flex items-center gap-2 px-4 py-2 border border-input rounded-md cursor-pointer hover:bg-accent text-sm font-medium transition-colors">
+                        <Plus className="h-4 w-4" />
+                        Add Images
+                        <input
+                          type="file"
+                          accept="image/*"
+                          multiple
+                          className="hidden"
+                          onChange={(e) => {
+                            const newFiles = Array.from(e.target.files || [])
+                            setImageToPdfFiles(prev => [...prev, ...newFiles])
+                            e.target.value = ''
+                          }}
+                        />
+                      </label>
+                    </div>
+                    <div>
+                      <Label htmlFor="itp-pageSize">Page Size</Label>
+                      <select id="itp-pageSize" name="pageSize" className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm mt-2">
+                        <option value="fit">Fit to Image</option>
+                        <option value="A4">A4</option>
+                        <option value="Letter">Letter</option>
+                        <option value="Legal">Legal</option>
+                        <option value="A3">A3</option>
+                        <option value="A5">A5</option>
+                      </select>
+                    </div>
+                    {imageToPdfFiles.length > 0 && (
+                      <div className="flex flex-wrap gap-2 mt-3">
+                        {imageToPdfFiles.map((file, index) => (
+                          <span key={index} className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-muted rounded-full text-sm">
+                            <ImageIcon className="h-3.5 w-3.5 text-muted-foreground" />
+                            {file.name}
+                            <button
+                              type="button"
+                              onClick={() => setImageToPdfFiles(prev => prev.filter((_, i) => i !== index))}
+                              className="ml-1 hover:text-destructive transition-colors"
+                            >
+                              <XCircle className="h-3.5 w-3.5" />
+                            </button>
+                          </span>
+                        ))}
+                      </div>
+                    )}
                   </div>
                   <TryNowButton />
                 </form>
@@ -530,8 +570,44 @@ export default function ToolsPage() {
               <CardContent>
                 <form onSubmit={handleMerge} className="space-y-4">
                   <div>
-                    <Label htmlFor="merge-files">Select PDF Files (2 or more)</Label>
-                    <Input id="merge-files" name="files" type="file" accept=".pdf" multiple required className="mt-2" />
+                    <Label>Select PDF Files (2 or more)</Label>
+                    <div className="mt-2">
+                      <label className="inline-flex items-center gap-2 px-4 py-2 border border-input rounded-md cursor-pointer hover:bg-accent text-sm font-medium transition-colors">
+                        <Plus className="h-4 w-4" />
+                        Add PDF Files
+                        <input
+                          type="file"
+                          accept=".pdf"
+                          multiple
+                          className="hidden"
+                          onChange={(e) => {
+                            const newFiles = Array.from(e.target.files || [])
+                            setMergeFiles(prev => [...prev, ...newFiles])
+                            e.target.value = ''
+                          }}
+                        />
+                      </label>
+                    </div>
+                    {mergeFiles.length > 0 && (
+                      <div className="flex flex-wrap gap-2 mt-3">
+                        {mergeFiles.map((file, index) => (
+                          <span key={index} className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-muted rounded-full text-sm">
+                            <FileText className="h-3.5 w-3.5 text-muted-foreground" />
+                            {file.name}
+                            <button
+                              type="button"
+                              onClick={() => setMergeFiles(prev => prev.filter((_, i) => i !== index))}
+                              className="ml-1 hover:text-destructive transition-colors"
+                            >
+                              <XCircle className="h-3.5 w-3.5" />
+                            </button>
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                    {mergeFiles.length > 0 && mergeFiles.length < 2 && (
+                      <p className="text-xs text-orange-600 mt-2">Add at least one more file</p>
+                    )}
                   </div>
                   <TryNowButton />
                 </form>
@@ -559,8 +635,30 @@ export default function ToolsPage() {
                     <Input id="split-file" name="file" type="file" accept=".pdf" required className="mt-2" />
                   </div>
                   <div>
-                    <Label htmlFor="pagesPerSplit">Pages per split</Label>
-                    <Input id="pagesPerSplit" name="pagesPerSplit" type="number" min="1" defaultValue="1" required className="mt-2" />
+                    <Label htmlFor="splitMode">Split Mode</Label>
+                    <select
+                      id="splitMode"
+                      name="splitMode"
+                      defaultValue="each"
+                      onChange={(e) => {
+                        document.getElementById('split-pages-section')?.classList.toggle('hidden', e.target.value !== 'pages')
+                        document.getElementById('split-chunks-section')?.classList.toggle('hidden', e.target.value !== 'chunks')
+                      }}
+                      className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm mt-2"
+                    >
+                      <option value="each">Each page as separate file</option>
+                      <option value="pages">Extract specific pages</option>
+                      <option value="chunks">Split into equal chunks</option>
+                    </select>
+                  </div>
+                  <div id="split-pages-section" className="hidden">
+                    <Label htmlFor="split-pages">Pages</Label>
+                    <Input id="split-pages" name="pages" type="text" placeholder="1-3, 5, 8-10" className="mt-2" />
+                    <p className="text-xs text-muted-foreground mt-1">Use commas and ranges (e.g. 1-3, 5, 8-10)</p>
+                  </div>
+                  <div id="split-chunks-section" className="hidden">
+                    <Label htmlFor="split-chunks">Number of chunks</Label>
+                    <Input id="split-chunks" name="chunks" type="number" min="2" defaultValue="2" className="mt-2" />
                   </div>
                   <TryNowButton />
                 </form>
@@ -624,16 +722,6 @@ export default function ToolsPage() {
                     <Label htmlFor="lock-password">Password</Label>
                     <Input id="lock-password" name="password" type="password" required className="mt-2" />
                   </div>
-                  <div className="space-y-2">
-                    <label className="flex items-center space-x-2">
-                      <input type="checkbox" name="allowPrinting" className="rounded" />
-                      <span className="text-sm">Allow Printing</span>
-                    </label>
-                    <label className="flex items-center space-x-2">
-                      <input type="checkbox" name="allowCopying" className="rounded" />
-                      <span className="text-sm">Allow Copying</span>
-                    </label>
-                  </div>
                   <TryNowButton />
                 </form>
                 <ResultDisplay />
@@ -670,31 +758,6 @@ export default function ToolsPage() {
             </Card>
           </TabsContent>
 
-          {/* ==================== Remove Watermark ==================== */}
-          <TabsContent value="remove-watermark">
-            <Card>
-              <CardHeader>
-                <div className="flex items-center justify-between">
-                  <div>
-                    <CardTitle>Remove Watermark</CardTitle>
-                    <CardDescription>Remove watermark annotations from your PDF</CardDescription>
-                  </div>
-                  <FreeTrialBadge limit={2} />
-                </div>
-              </CardHeader>
-              <CardContent>
-                <form onSubmit={handleRemoveWatermark} className="space-y-4">
-                  <div>
-                    <Label htmlFor="rmwm-file">Select PDF File</Label>
-                    <Input id="rmwm-file" name="file" type="file" accept=".pdf" required className="mt-2" />
-                  </div>
-                  <TryNowButton />
-                </form>
-                <ResultDisplay />
-              </CardContent>
-            </Card>
-          </TabsContent>
-
           {/* ==================== Add Watermark ==================== */}
           <TabsContent value="add-watermark">
             <Card>
@@ -717,7 +780,7 @@ export default function ToolsPage() {
                     <Label htmlFor="awm-text">Watermark Text</Label>
                     <Input id="awm-text" name="text" type="text" placeholder="CONFIDENTIAL" required className="mt-2" />
                   </div>
-                  <div className="grid grid-cols-3 gap-4">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
                     <div>
                       <Label htmlFor="awm-opacity">Opacity</Label>
                       <Input id="awm-opacity" name="opacity" type="number" min="0" max="1" step="0.1" defaultValue="0.3" className="mt-2" />
@@ -730,58 +793,12 @@ export default function ToolsPage() {
                       <Label htmlFor="awm-rotation">Rotation</Label>
                       <Input id="awm-rotation" name="rotation" type="number" min="0" max="360" defaultValue="45" className="mt-2" />
                     </div>
+                    <div>
+                      <Label htmlFor="awm-color">Color</Label>
+                      <Input id="awm-color" name="color" type="color" defaultValue="#808080" className="mt-2 h-10 p-1 cursor-pointer" />
+                    </div>
                   </div>
                   <TryNowButton />
-                </form>
-                <ResultDisplay />
-              </CardContent>
-            </Card>
-          </TabsContent>
-
-          {/* ==================== PDF OCR ==================== */}
-          <TabsContent value="pdf-ocr">
-            <Card>
-              <CardHeader>
-                <div className="flex items-center justify-between">
-                  <div>
-                    <CardTitle>PDF OCR</CardTitle>
-                    <CardDescription>Extract text from scanned PDF using Optical Character Recognition</CardDescription>
-                  </div>
-                  <FreeTrialBadge limit={2} />
-                </div>
-              </CardHeader>
-              <CardContent>
-                <form onSubmit={handlePdfOcr} className="space-y-4">
-                  <div>
-                    <Label htmlFor="pocr-file">Select Scanned PDF</Label>
-                    <Input id="pocr-file" name="file" type="file" accept=".pdf" required className="mt-2" />
-                  </div>
-                  <TryNowButton label="Extract Text" />
-                </form>
-                <ResultDisplay />
-              </CardContent>
-            </Card>
-          </TabsContent>
-
-          {/* ==================== Image OCR ==================== */}
-          <TabsContent value="image-ocr">
-            <Card>
-              <CardHeader>
-                <div className="flex items-center justify-between">
-                  <div>
-                    <CardTitle>Image OCR</CardTitle>
-                    <CardDescription>Extract text from an image using Optical Character Recognition</CardDescription>
-                  </div>
-                  <FreeTrialBadge limit={2} />
-                </div>
-              </CardHeader>
-              <CardContent>
-                <form onSubmit={handleImageOcr} className="space-y-4">
-                  <div>
-                    <Label htmlFor="iocr-file">Select Image File</Label>
-                    <Input id="iocr-file" name="file" type="file" accept="image/*" required className="mt-2" />
-                  </div>
-                  <TryNowButton label="Extract Text" />
                 </form>
                 <ResultDisplay />
               </CardContent>
@@ -826,93 +843,99 @@ export default function ToolsPage() {
             </Card>
           </TabsContent>
 
-          {/* ==================== Generate PDF ==================== */}
-          <TabsContent value="generate-pdf">
+          {/* ==================== URL to PDF ==================== */}
+          <TabsContent value="url-to-pdf">
             <Card>
               <CardHeader>
                 <div className="flex items-center justify-between">
                   <div>
-                    <CardTitle>Generate PDF</CardTitle>
-                    <CardDescription>Generate PDF from a URL, HTML content, or HTML + CSS</CardDescription>
+                    <CardTitle>URL to PDF</CardTitle>
+                    <CardDescription>Convert any web page URL into a PDF document</CardDescription>
                   </div>
                   <FreeTrialBadge limit={3} />
                 </div>
               </CardHeader>
               <CardContent>
-                <form onSubmit={handleGeneratePdf} className="space-y-4">
+                <form onSubmit={handleUrlToPdf} className="space-y-4">
                   <div>
-                    <Label>Source Type</Label>
-                    <select
-                      name="sourceType"
-                      defaultValue="html"
-                      onChange={(e) => {
-                        const urlSection = document.getElementById('gen-url-section')
-                        const htmlSection = document.getElementById('gen-html-section')
-                        if (e.target.value === 'url') {
-                          urlSection?.classList.remove('hidden')
-                          htmlSection?.classList.add('hidden')
-                        } else {
-                          urlSection?.classList.add('hidden')
-                          htmlSection?.classList.remove('hidden')
-                        }
-                      }}
-                      className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm mt-2"
-                    >
-                      <option value="html">HTML Content</option>
-                      <option value="url">URL</option>
-                    </select>
+                    <Label htmlFor="utp-url">Web Page URL</Label>
+                    <Input id="utp-url" name="url" type="url" placeholder="https://example.com" required className="mt-2" />
                   </div>
-
-                  <div id="gen-url-section" className="hidden">
-                    <Label htmlFor="gen-url">Web Page URL</Label>
-                    <Input id="gen-url" name="url" type="url" placeholder="https://example.com" className="mt-2" />
-                  </div>
-
-                  <div id="gen-html-section">
-                    <div className="space-y-4">
-                      <div>
-                        <Label htmlFor="gen-html">HTML Content</Label>
-                        <textarea
-                          id="gen-html"
-                          name="htmlContent"
-                          rows={6}
-                          placeholder="<html><body><h1>Hello World</h1></body></html>"
-                          className="flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background mt-2 font-mono"
-                        />
-                      </div>
-                      <div>
-                        <Label htmlFor="gen-css">CSS Content (optional)</Label>
-                        <textarea
-                          id="gen-css"
-                          name="cssContent"
-                          rows={4}
-                          placeholder="body { font-family: Arial; } h1 { color: #333; }"
-                          className="flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background mt-2 font-mono"
-                        />
-                      </div>
-                    </div>
-                  </div>
-
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
                     <div>
-                      <Label htmlFor="gen-vpw">Viewport Width</Label>
-                      <Input id="gen-vpw" name="viewPortWidth" type="number" defaultValue="1080" className="mt-2" />
+                      <Label htmlFor="utp-vpw">Viewport Width</Label>
+                      <Input id="utp-vpw" name="viewPortWidth" type="number" defaultValue="1080" className="mt-2" />
                     </div>
                     <div>
-                      <Label htmlFor="gen-vph">Viewport Height</Label>
-                      <Input id="gen-vph" name="viewPortHeight" type="number" defaultValue="720" className="mt-2" />
+                      <Label htmlFor="utp-vph">Viewport Height</Label>
+                      <Input id="utp-vph" name="viewPortHeight" type="number" defaultValue="720" className="mt-2" />
                     </div>
                     <div>
-                      <Label htmlFor="gen-wait">Wait (ms)</Label>
-                      <Input id="gen-wait" name="waitTill" type="number" defaultValue="0" min="0" max="30000" className="mt-2" />
+                      <Label htmlFor="utp-wait">Wait (ms)</Label>
+                      <Input id="utp-wait" name="waitTill" type="number" defaultValue="0" min="0" max="30000" className="mt-2" />
                     </div>
                     <div>
-                      <Label htmlFor="gen-filename">Filename (optional)</Label>
-                      <Input id="gen-filename" name="outputFilename" type="text" placeholder="my-document" className="mt-2" />
+                      <Label htmlFor="utp-filename">Filename</Label>
+                      <Input id="utp-filename" name="outputFilename" type="text" placeholder="my-document" className="mt-2" />
                     </div>
                   </div>
+                  <TryNowButton label="Convert to PDF" />
+                </form>
+                <ResultDisplay />
+              </CardContent>
+            </Card>
+          </TabsContent>
 
-                  <TryNowButton label="Generate PDF" />
+          {/* ==================== HTML to PDF ==================== */}
+          <TabsContent value="html-to-pdf">
+            <Card>
+              <CardHeader>
+                <div className="flex items-center justify-between">
+                  <div>
+                    <CardTitle>HTML to PDF</CardTitle>
+                    <CardDescription>Convert HTML content with optional CSS into a PDF document</CardDescription>
+                  </div>
+                  <FreeTrialBadge limit={3} />
+                </div>
+              </CardHeader>
+              <CardContent>
+                <form onSubmit={handleHtmlToPdf} className="space-y-4">
+                  <div>
+                    <Label htmlFor="htp-html">HTML Content</Label>
+                    <textarea
+                      id="htp-html"
+                      name="htmlContent"
+                      rows={6}
+                      required
+                      placeholder="<html><body><h1>Hello World</h1></body></html>"
+                      className="flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background mt-2 font-mono"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="htp-css">CSS Content (optional)</Label>
+                    <textarea
+                      id="htp-css"
+                      name="cssContent"
+                      rows={4}
+                      placeholder="body { font-family: Arial; } h1 { color: #333; }"
+                      className="flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background mt-2 font-mono"
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+                    <div>
+                      <Label htmlFor="htp-vpw">Viewport Width</Label>
+                      <Input id="htp-vpw" name="viewPortWidth" type="number" defaultValue="1080" className="mt-2" />
+                    </div>
+                    <div>
+                      <Label htmlFor="htp-vph">Viewport Height</Label>
+                      <Input id="htp-vph" name="viewPortHeight" type="number" defaultValue="720" className="mt-2" />
+                    </div>
+                    <div>
+                      <Label htmlFor="htp-filename">Filename</Label>
+                      <Input id="htp-filename" name="outputFilename" type="text" placeholder="my-document" className="mt-2" />
+                    </div>
+                  </div>
+                  <TryNowButton label="Convert to PDF" />
                 </form>
                 <ResultDisplay />
               </CardContent>

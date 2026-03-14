@@ -188,7 +188,7 @@ public class AuthService {
                 .refreshToken(refreshTokenValue)
                 .username(user.getUsername())
                 .email(user.getEmail())
-
+                .profileImage(user.getProfileImage())
                 .message("Login successful")
                 .build();
     }
@@ -233,7 +233,7 @@ public class AuthService {
                 .refreshToken(refreshTokenValue)
                 .username(user.getUsername())
                 .email(user.getEmail())
-
+                .profileImage(user.getProfileImage())
                 .message("Token refreshed successfully")
                 .build();
     }
@@ -292,7 +292,7 @@ public class AuthService {
                 .refreshToken(refreshTokenValue)
                 .username(user.getUsername())
                 .email(user.getEmail())
-
+                .profileImage(user.getProfileImage())
                 .message("Email verified successfully!")
                 .build();
     }
@@ -438,7 +438,7 @@ public class AuthService {
                 .refreshToken(refreshTokenValue)
                 .username(user.getUsername())
                 .email(user.getEmail())
-
+                .profileImage(user.getProfileImage())
                 .message("Login successful")
                 .build();
     }

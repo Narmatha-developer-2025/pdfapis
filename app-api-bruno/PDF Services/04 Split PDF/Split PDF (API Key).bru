@@ -1,0 +1,20 @@
+meta {
+  name: Split PDF (API Key)
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/pdf/split
+  body: multipartForm
+  auth: none
+}
+
+headers {
+  X-API-Key: {{apiKey}}
+}
+
+body:multipart-form {
+  file: @file(/path/to/document.pdf)
+  mode: each
+}

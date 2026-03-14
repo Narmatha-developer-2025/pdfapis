@@ -9,7 +9,7 @@ spring:
       enabled: true
 
   datasource:
-    url: jdbc:postgresql://localhost:5433/pdfapi
+    url: jdbc:postgresql://localhost:5432/pdfapi
     driver-class-name: org.postgresql.Driver
     username: admin
     password: admin1234
@@ -74,9 +74,6 @@ app:
     max-pages: 1000
     max-file-size-mb: 50
     temp-dir: ${java.io.tmpdir}/pdfapi
-  ocr:
-    tessdata-path: ${TESSDATA_PATH:/usr/share/tesseract-ocr/4.00/tessdata}
-    language: eng
   services:
     pdf-to-image:
       credits: 2
@@ -99,17 +96,8 @@ app:
     unlock-pdf:
       credits: 2
       free-trial-limit: 3
-    remove-watermark:
-      credits: 5
-      free-trial-limit: 2
     add-watermark:
       credits: 3
-      free-trial-limit: 2
-    pdf-ocr:
-      credits: 5
-      free-trial-limit: 2
-    image-ocr:
-      credits: 5
       free-trial-limit: 2
     parse-extract:
       credits: 4

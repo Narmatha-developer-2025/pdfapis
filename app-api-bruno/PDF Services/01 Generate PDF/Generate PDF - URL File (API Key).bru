@@ -1,0 +1,24 @@
+meta {
+  name: Generate PDF - URL File (API Key)
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/pdf/generate
+  body: json
+  auth: none
+}
+
+headers {
+  X-API-Key: {{apiKey}}
+}
+
+body:json {
+  {
+    "url": "https://example.com",
+    "view_port_width": 1080,
+    "view_port_height": 720,
+    "output_format": "file"
+  }
+}

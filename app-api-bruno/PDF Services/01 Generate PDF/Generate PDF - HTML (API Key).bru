@@ -7,18 +7,27 @@ meta {
 post {
   url: {{baseUrl}}/pdf/generate
   body: json
-  auth: none
+  auth: bearer
 }
 
 headers {
   X-API-Key: {{apiKey}}
 }
 
+auth:bearer {
+  token: eyJhbGciOiJIUzI1NiJ9.eyJ0eXBlIjoiQUNDRVNTIiwiZW1haWwiOiJ2ZW5rYXRlc2guckBkcmVhbXR1c2suY29tIiwic3ViIjoidmVua2F0ZXNoLnIiLCJpYXQiOjE3NzM0NjMwMjEsImV4cCI6MTc3MzQ2NjYyMX0.gg4cvg2UmxdOB1ehAhrti0sezoOaD8uMhKwJ1thssxk
+}
+
 body:json {
   {
     "html_content": "<html><body><h1>Invoice #1001</h1><p>Amount: $500.00</p><p>Date: 2026-03-13</p></body></html>",
     "css_content": "body { font-family: Georgia, serif; padding: 40px; } h1 { color: #111; border-bottom: 2px solid #333; }",
-    "output_format": "url",
+    "output_format": "file",
     "output_filename": "invoice-1001"
   }
+}
+
+vars:pre-request {
+  baseUrl: http://localhost:8080/api
+  apiKey: pk_Ufv6SynFWu-6qyluhF0bFtztQg8dND24oXMnPCQo2Rc
 }

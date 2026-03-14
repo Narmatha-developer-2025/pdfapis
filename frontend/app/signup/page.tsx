@@ -287,6 +287,7 @@ export default function SignupPage() {
                 <div className="md:pl-8 space-y-1">
                   {/* <h3 className="text-sm font-medium text-muted-foreground mb-4 hidden md:block">Or continue with social login</h3> */}
                   <SignUp
+                    routing="hash"
                     forceRedirectUrl="/sso-callback"
                     appearance={clerkAppearance}
                   />

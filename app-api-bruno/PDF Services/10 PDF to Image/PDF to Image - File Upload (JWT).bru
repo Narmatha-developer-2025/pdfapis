@@ -1,20 +1,21 @@
 meta {
-  name: Split PDF (JWT)
+  name: PDF to Image - File Upload (JWT)
   type: http
-  seq: 1
+  seq: 4
 }
 
 post {
-  url: {{baseUrl}}/pdf/split
+  url: {{baseUrl}}/pdf/pdf-to-image
   body: multipartForm
   auth: bearer
 }
 
 auth:bearer {
-  token: {{token}}
+  token: {{accessToken}}
 }
 
 body:multipart-form {
   file: @file(/path/to/document.pdf)
-  pagesPerSplit: 1
+  format: png
+  pages: all
 }

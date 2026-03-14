@@ -1,17 +1,17 @@
 meta {
-  name: Merge PDF (API Key)
+  name: Merge PDF - File Upload (JWT)
   type: http
-  seq: 2
+  seq: 3
 }
 
 post {
   url: {{baseUrl}}/pdf/merge
   body: multipartForm
-  auth: none
+  auth: bearer
 }
 
-headers {
-  X-API-Key: {{apiKey}}
+auth:bearer {
+  token: {{token}}
 }
 
 body:multipart-form {

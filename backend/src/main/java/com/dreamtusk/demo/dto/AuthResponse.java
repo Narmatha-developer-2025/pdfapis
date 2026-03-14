@@ -15,6 +15,7 @@ public class AuthResponse {
     private String refreshToken;
     private String username;
     private String email;
+    private String profileImage;
     private String message;
 
     @Builder.Default

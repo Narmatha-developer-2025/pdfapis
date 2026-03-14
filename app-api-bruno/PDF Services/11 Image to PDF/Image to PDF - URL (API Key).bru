@@ -1,0 +1,36 @@
+meta {
+  name: Image to PDF - URL (API Key)
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/pdf/image-to-pdf
+  body: json
+  auth: bearer
+}
+
+headers {
+  X-API-Key: {{apiKey}}
+  Content-Type: application/json
+}
+
+auth:bearer {
+  token: eyJhbGciOiJIUzI1NiJ9.eyJ0eXBlIjoiQUNDRVNTIiwiZW1haWwiOiJ2ZW5rYXRlc2guckBkcmVhbXR1c2suY29tIiwic3ViIjoidmVua2F0ZXNoLnIiLCJpYXQiOjE3NzMzOTU1NDMsImV4cCI6MTc3MzM5OTE0M30.jDzkjTukyVB2_lka9o7_rYs7XYsltwTKgM3KsEQvLyc
+}
+
+body:json {
+  {
+    "urls": [
+      "https://download.samplelib.com/png/sample-boat-400x300.png",
+      "https://download.samplelib.com/png/sample-boat-400x300.png"
+    ],
+    "page_size": "legal",
+    "output": "file"
+  }
+}
+
+vars:pre-request {
+  baseUrl: http://localhost:8080/api
+  apiKey: pk_PA3-eWN4JoVEmbryRzJWF2TqRa1y2OUyrdNXb7Afh4c
+}

@@ -1,6 +1,5 @@
 package com.dreamtusk.demo.dto;
 
-import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -12,29 +11,29 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class PdfWatermarkRequest {
 
-    @NotNull(message = "File URL is required")
-    private String fileUrl;
+    /** Source PDF URL */
+    private String url;
 
-    @NotNull(message = "Watermark text is required")
-    private String watermarkText;
+    /** Watermark text */
+    private String text;
 
+    /** Opacity: 0.0 (invisible) to 1.0 (solid) */
     @Builder.Default
-    private Float opacity = 0.3f;
+    private float opacity = 0.3f;
 
+    /** Font size in points */
     @Builder.Default
-    private Integer fontSize = 50;
+    private int fontSize = 50;
 
+    /** Rotation angle in degrees */
     @Builder.Default
-    private Float rotation = 45f;
+    private float rotation = 45f;
 
+    /** Watermark color as hex string e.g. "#FF0000" for red */
     @Builder.Default
-    private WatermarkPosition position = WatermarkPosition.CENTER;
+    private String color = "#808080";
 
-    public enum WatermarkPosition {
-        CENTER,
-        TOP_LEFT,
-        TOP_RIGHT,
-        BOTTOM_LEFT,
-        BOTTOM_RIGHT
-    }
+    /** Output format: "url" or "file" */
+    @Builder.Default
+    private String output = "url";
 }

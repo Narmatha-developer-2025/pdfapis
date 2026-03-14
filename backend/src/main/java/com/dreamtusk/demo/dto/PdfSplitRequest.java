@@ -1,12 +1,9 @@
 package com.dreamtusk.demo.dto;
 
-import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-
-import java.util.List;
 
 @Data
 @Builder
@@ -14,18 +11,19 @@ import java.util.List;
 @AllArgsConstructor
 public class PdfSplitRequest {
 
-    @NotNull(message = "File URL is required")
-    private String fileUrl;
+    /** Source PDF URL */
+    private String url;
 
-    private List<Integer> pageRanges;
+    /** Specific pages or ranges: "1-3,5", "2,4,6" */
+    private String pages;
 
-    private SplitMode splitMode;
+    /** Split mode: "each" splits every page into a separate file */
+    private String mode;
 
-    private Integer pagesPerSplit;
+    /** Split into N equal chunks */
+    private Integer chunks;
 
-    public enum SplitMode {
-        BY_PAGES,
-        BY_RANGE,
-        EXTRACT_PAGES
-    }
+    /** Output format: "url" or "file" */
+    @Builder.Default
+    private String output = "url";
 }

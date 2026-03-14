@@ -3,6 +3,7 @@ package com.dreamtusk.demo.service;
 import com.dreamtusk.demo.dto.ParseExtractRequest;
 import com.dreamtusk.demo.dto.TextExtractionResponse;
 import com.dreamtusk.demo.exception.PdfProcessingException;
+import com.dreamtusk.demo.util.PdfDownloadUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.pdfbox.Loader;
@@ -13,11 +14,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
-import java.io.InputStream;
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.*;
@@ -27,11 +23,6 @@ import java.util.*;
 @RequiredArgsConstructor
 public class ParseExtractService {
 
-    private final HttpClient httpClient = HttpClient.newBuilder()
-            .connectTimeout(Duration.ofSeconds(30))
-            .followRedirects(HttpClient.Redirect.NORMAL)
-            .build();
-
     /**
      * Parse & Extract from URL (API usage).
      */
@@ -40,7 +31,7 @@ public class ParseExtractService {
             throw new PdfProcessingException("'url' is required");
         }
 
-        byte[] pdfBytes = downloadPdf(request.getUrl());
+        byte[] pdfBytes = PdfDownloadUtil.downloadPdf(request.getUrl());
         String mode = request.getMode() != null ? request.getMode() : "text";
         String pages = request.getPages() != null ? request.getPages() : "all";
 
@@ -118,29 +109,6 @@ public class ParseExtractService {
         } catch (IOException e) {
             log.error("Error parsing PDF", e);
             throw new PdfProcessingException("Failed to parse PDF: " + e.getMessage(), e);
-        }
-    }
-
-    private byte[] downloadPdf(String url) {
-        try {
-            HttpRequest request = HttpRequest.newBuilder()
-                    .uri(URI.create(url))
-                    .timeout(Duration.ofSeconds(60))
-                    .GET()
-                    .build();
-
-            HttpResponse<byte[]> response = httpClient.send(request, HttpResponse.BodyHandlers.ofByteArray());
-
-            if (response.statusCode() != 200) {
-                throw new PdfProcessingException("Failed to download PDF from URL. HTTP status: " + response.statusCode());
-            }
-
-            return response.body();
-        } catch (PdfProcessingException e) {
-            throw e;
-        } catch (Exception e) {
-            log.error("Error downloading PDF from URL: {}", url, e);
-            throw new PdfProcessingException("Failed to download PDF from URL: " + e.getMessage(), e);
         }
     }
 

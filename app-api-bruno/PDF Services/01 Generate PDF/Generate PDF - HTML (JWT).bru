@@ -20,8 +20,11 @@ body:json {
     "css_content": "body { font-family: Arial, sans-serif; padding: 40px; } h1 { color: #2563eb; }",
     "view_port_width": 1080,
     "view_port_height": 720,
-    "wait_till": 0,
     "output_format": "url",
     "output_filename": "test-html"
   }
+}
+
+vars:pre-request {
+  baseUrl: http://localhost:8080/api
 }

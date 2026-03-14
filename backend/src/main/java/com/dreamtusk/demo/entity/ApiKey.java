@@ -1,5 +1,7 @@
 package com.dreamtusk.demo.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -32,9 +34,15 @@ public class ApiKey {
     private Long id;
 
     /** The user who owns this API key */
+    @JsonIgnore
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id", nullable = false)
     private User user;
+
+    @JsonProperty("user_id")
+    public Long getUserId() {
+        return user != null ? user.getId() : null;
+    }
 
     /** Unique API key string passed in X-API-Key header */
     @Column(unique = true, nullable = false)

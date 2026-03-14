@@ -1,0 +1,20 @@
+meta {
+  name: Image to PDF (API Key)
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/pdf/image-to-pdf
+  body: multipartForm
+  auth: none
+}
+
+headers {
+  X-API-Key: {{apiKey}}
+}
+
+body:multipart-form {
+  files: @file(/path/to/image1.png)
+  files: @file(/path/to/image2.jpg)
+}

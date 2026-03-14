@@ -14,8 +14,9 @@ import java.util.List;
 @AllArgsConstructor
 public class PdfMergeRequest {
 
-    @NotEmpty(message = "At least two PDF files are required for merging")
-    private List<String> fileUrls;
+    @NotEmpty(message = "At least two PDF URLs are required for merging")
+    private List<String> urls;
 
-    private String outputFileName;
+    @Builder.Default
+    private String output = "url";
 }
