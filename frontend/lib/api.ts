@@ -113,7 +113,7 @@ export const authService = {
     api.post('/auth/forgot-password', { email }),
   resetPassword: (data: { email: string; otp: string; new_password: string }) =>
     api.post('/auth/reset-password', data),
-  socialLogin: (data: { clerk_token: string; email: string; username?: string; image_url?: string }) =>
+  socialLogin: (data: { clerk_token: string; email: string; username?: string; image_url?: string; provider?: string }) =>
     api.post('/auth/social', data),
 }
 

@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { authService } from "@/lib/api"
 import { FileText, Loader2 } from "lucide-react"
+import { PasswordInput } from "@/components/password-input"
 
 export default function ForgotPasswordPage() {
   const router = useRouter()
@@ -166,10 +167,9 @@ export default function ForgotPasswordPage() {
                 </div>
                 <div>
                   <Label htmlFor="newPassword">New Password</Label>
-                  <Input
+                  <PasswordInput
                     id="newPassword"
                     name="newPassword"
-                    type="password"
                     placeholder="Enter new password"
                     required
                     minLength={6}
@@ -178,10 +178,9 @@ export default function ForgotPasswordPage() {
                 </div>
                 <div>
                   <Label htmlFor="confirmPassword">Confirm Password</Label>
-                  <Input
+                  <PasswordInput
                     id="confirmPassword"
                     name="confirmPassword"
-                    type="password"
                     placeholder="Confirm new password"
                     required
                     minLength={6}

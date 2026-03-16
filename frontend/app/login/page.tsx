@@ -12,6 +12,7 @@ import { Separator } from "@/components/ui/separator"
 import { authService } from "@/lib/api"
 import { setAuth, redirectToAdmin, isAuthenticated, clearAuth, getToken, getRefreshToken, getUser } from "@/lib/auth"
 import { FileText, Loader2, Mail } from "lucide-react"
+import { PasswordInput } from "@/components/password-input"
 
 const clerkAppearance = {
   elements: {
@@ -217,10 +218,9 @@ function LoginContent() {
                     </div>
                     <div>
                       <Label htmlFor="password">Password</Label>
-                      <Input
+                      <PasswordInput
                         id="password"
                         name="password"
-                        type="password"
                         placeholder="Enter your password"
                         required
                         className="mt-2"

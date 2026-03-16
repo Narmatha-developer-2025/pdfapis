@@ -38,11 +38,16 @@ export default function SSOCallbackPage() {
           return
         }
 
+        // Detect which social provider was used
+        const account = user.externalAccounts?.[0]
+        const provider = account?.provider || "google"
+
         const response = await authService.socialLogin({
           clerk_token: clerkToken,
           email,
           username: user.username || undefined,
           image_url: user.imageUrl || undefined,
+          provider,
         })
         if (cancelled) return
         const { token, refresh_token, username, email: userEmail, profile_image } = response.data

@@ -70,7 +70,8 @@ public class AuthController {
         }
         String username = request.get("username");
         String imageUrl = request.get("image_url");
-        AuthResponse response = authService.socialLogin(clerkToken, email, username, imageUrl);
+        String provider = request.get("provider");
+        AuthResponse response = authService.socialLogin(clerkToken, email, username, imageUrl, provider);
         if (response.getToken() == null) {
             return ResponseEntity.badRequest().body(response);
         }

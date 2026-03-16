@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label"
 import { Separator } from "@/components/ui/separator"
 import { authService } from "@/lib/api"
 import { FileText, Loader2, CheckCircle2, Mail } from "lucide-react"
+import { PasswordInput } from "@/components/password-input"
 import { SignUp } from "@clerk/nextjs"
 
 const clerkAppearance = {
@@ -228,10 +229,9 @@ export default function SignupPage() {
                     </div>
                     <div>
                       <Label htmlFor="password">Password</Label>
-                      <Input
+                      <PasswordInput
                         id="password"
                         name="password"
-                        type="password"
                         placeholder="At least 6 characters"
                         required
                         className="mt-2"
@@ -239,10 +239,9 @@ export default function SignupPage() {
                     </div>
                     <div>
                       <Label htmlFor="confirmPassword">Confirm Password</Label>
-                      <Input
+                      <PasswordInput
                         id="confirmPassword"
                         name="confirmPassword"
-                        type="password"
                         placeholder="Confirm your password"
                         required
                         className="mt-2"

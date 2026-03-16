@@ -368,7 +368,7 @@ public class AuthService {
     }
 
     @Transactional
-    public AuthResponse socialLogin(String clerkToken, String email, String clerkUsername, String profileImage) {
+    public AuthResponse socialLogin(String clerkToken, String email, String clerkUsername, String profileImage, String provider) {
         // Verify the Clerk JWT to ensure the request is authentic
         Map<String, Object> claims = clerkService.verifyToken(clerkToken);
         if (claims == null) {
@@ -377,9 +377,8 @@ public class AuthService {
                     .build();
         }
 
-        // User details (email, username, image) come from the frontend via Clerk's useUser() hook
-        // The JWT verification above proves the user is genuinely authenticated by Clerk
-        AuthType authType = AuthType.GOOGLE;
+        // Determine auth type from provider sent by frontend
+        AuthType authType = resolveAuthType(provider);
 
         // Find or create user
         User user = userRepository.findByEmail(email).orElse(null);
@@ -403,11 +402,19 @@ public class AuthService {
                     .build();
 
             userRepository.save(user);
-            log.info("New social login user created: {}", user.getUsername());
+            log.info("New social login user created: {} via {}", user.getUsername(), authType);
         } else {
-            // Update profile image if available
+            // Existing user — update auth type if they're using a different provider now
+            boolean updated = false;
+            if (user.getAuthType() != authType) {
+                user.setAuthType(authType);
+                updated = true;
+            }
             if (profileImage != null && user.getProfileImage() == null) {
                 user.setProfileImage(profileImage);
+                updated = true;
+            }
+            if (updated) {
                 userRepository.save(user);
             }
         }
@@ -441,6 +448,15 @@ public class AuthService {
                 .profileImage(user.getProfileImage())
                 .message("Login successful")
                 .build();
+    }
+
+    private AuthType resolveAuthType(String provider) {
+        if (provider == null) return AuthType.GOOGLE;
+        return switch (provider.toLowerCase()) {
+            case "oauth_github" -> AuthType.GITHUB;
+            case "oauth_x", "oauth_twitter" -> AuthType.X;
+            default -> AuthType.GOOGLE;
+        };
     }
 
     private void createAndSendVerificationToken(User user) {

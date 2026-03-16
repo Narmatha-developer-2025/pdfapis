@@ -7,23 +7,39 @@ import {
   Scissors,
   Minimize2,
   Lock,
+  Unlock,
   Sparkles,
   Zap,
   Shield,
-  Clock
+  Clock,
+  Code,
+  FileSearch,
+  Merge,
+  Image,
+  FileUp,
 } from "lucide-react"
 
 export default function Home() {
   const features = [
     {
-      icon: FileText,
+      icon: Code,
+      title: "Generate PDF",
+      description: "Convert any URL or HTML content into a pixel-perfect PDF document."
+    },
+    {
+      icon: FileSearch,
+      title: "Parse & Extract",
+      description: "Extract text and metadata from PDFs in plain text or structured mode."
+    },
+    {
+      icon: Merge,
       title: "Merge PDFs",
       description: "Combine multiple PDF files into a single document with ease."
     },
     {
       icon: Scissors,
       title: "Split PDFs",
-      description: "Divide large PDF documents into smaller, manageable files."
+      description: "Split PDFs by page ranges, intervals, or into equal chunks."
     },
     {
       icon: Minimize2,
@@ -31,19 +47,29 @@ export default function Home() {
       description: "Reduce PDF file size while maintaining document quality."
     },
     {
-      icon: Sparkles,
-      title: "Watermark",
-      description: "Add custom text watermarks with adjustable opacity and rotation."
-    },
-    {
       icon: Lock,
-      title: "Encrypt/Decrypt",
-      description: "Secure your PDFs with password protection and permission controls."
+      title: "Lock PDF",
+      description: "Protect your PDFs with password encryption."
     },
     {
-      icon: Zap,
-      title: "Fast Processing",
-      description: "Sub-second response times for all PDF operations."
+      icon: Unlock,
+      title: "Unlock PDF",
+      description: "Remove password protection from encrypted PDFs."
+    },
+    {
+      icon: Sparkles,
+      title: "Add Watermark",
+      description: "Add custom text watermarks with adjustable opacity, size, and rotation."
+    },
+    {
+      icon: Image,
+      title: "PDF to Image",
+      description: "Convert PDF pages to high-quality PNG or JPG images."
+    },
+    {
+      icon: FileUp,
+      title: "Image to PDF",
+      description: "Convert multiple images into a single PDF document."
     },
   ]
 
@@ -82,8 +108,8 @@ export default function Home() {
             <span className="text-primary">Made Simple</span>
           </h1>
           <p className="mt-6 text-lg text-muted-foreground sm:text-xl">
-            Comprehensive PDF and Image Processing API Platform. Automate your document workflows
-            with 18+ APIs for generation, conversion, extraction, and manipulation.
+            Comprehensive PDF Processing API Platform. Automate your document workflows
+            with 10 powerful APIs for generation, conversion, extraction, and manipulation.
           </p>
           <div className="mt-10 flex flex-col sm:flex-row gap-4 justify-center">
             <Link href="/tools">
@@ -109,7 +135,7 @@ export default function Home() {
               <div className="text-sm text-muted-foreground">Response Time</div>
             </div>
             <div>
-              <div className="text-3xl font-bold text-primary">18+</div>
+              <div className="text-3xl font-bold text-primary">10</div>
               <div className="text-sm text-muted-foreground">APIs</div>
             </div>
           </div>
@@ -216,7 +242,7 @@ export default function Home() {
       {/* Footer */}
       <footer className="border-t py-8">
         <div className="container text-center text-sm text-muted-foreground">
-          <p>&copy; 2024 PDF API Hub. Built with Spring Boot & Next.js.</p>
+          <p>&copy; 2025 PDF API Hub. Built with Spring Boot & Next.js.</p>
         </div>
       </footer>
     </div>

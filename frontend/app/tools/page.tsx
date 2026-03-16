@@ -12,6 +12,7 @@ import { useClerk } from "@clerk/nextjs"
 import { pdfService, downloadFile, authService, ADMIN_URL } from "@/lib/api"
 import { isAuthenticated, getUser, getRefreshToken, clearAuth } from "@/lib/auth"
 import { formatBytes } from "@/lib/utils"
+import { PasswordInput } from "@/components/password-input"
 import {
   FileText,
   Upload,
@@ -720,7 +721,7 @@ export default function ToolsPage() {
                   </div>
                   <div>
                     <Label htmlFor="lock-password">Password</Label>
-                    <Input id="lock-password" name="password" type="password" required className="mt-2" />
+                    <PasswordInput id="lock-password" name="password" required className="mt-2" />
                   </div>
                   <TryNowButton />
                 </form>
@@ -749,7 +750,7 @@ export default function ToolsPage() {
                   </div>
                   <div>
                     <Label htmlFor="unlock-password">Password</Label>
-                    <Input id="unlock-password" name="password" type="password" required className="mt-2" />
+                    <PasswordInput id="unlock-password" name="password" required className="mt-2" />
                   </div>
                   <TryNowButton />
                 </form>
