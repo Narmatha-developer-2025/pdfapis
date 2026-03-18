@@ -17,6 +17,7 @@ public class AuthResponse {
     private String email;
     private String profileImage;
     private String message;
+    private String verificationLink;
 
     @Builder.Default
     private boolean needsVerification = false;

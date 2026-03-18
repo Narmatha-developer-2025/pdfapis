@@ -49,6 +49,9 @@ public class AuthService {
     @Value("${app.jwt.refresh-expiration-days}")
     private int refreshExpirationDays;
 
+    @Value("${app.mail.verification-url}")
+    private String verificationBaseUrl;
+
     @Transactional
     public AuthResponse signup(SignupRequest request) {
         var existingByUsername = userRepository.findByUsername(request.getUsername());
@@ -94,13 +97,15 @@ public class AuthService {
         userRepository.save(user);
         log.info("New user registered: {}", user.getUsername());
 
-        createAndSendVerificationToken(user);
+        String tokenValue = createAndSendVerificationToken(user);
+        String verificationLink = verificationBaseUrl + "?token=" + tokenValue;
 
         return AuthResponse.builder()
                 .username(user.getUsername())
                 .email(user.getEmail())
-                .message("Registration successful. Please check your email to verify your account. Link expires in 10 minutes.")
+                .message("Registration successful. Please use the verification link to verify your account. Link expires in 10 minutes.")
                 .needsVerification(true)
+                .verificationLink(verificationLink)
                 .build();
     }
 
@@ -122,12 +127,14 @@ public class AuthService {
 
         // Revoke existing verification tokens
         tokenRepository.deleteByUserAndTokenType(user, TokenType.EMAIL_VERIFICATION);
-        createAndSendVerificationToken(user);
+        String tokenValue = createAndSendVerificationToken(user);
+        String verificationLink = verificationBaseUrl + "?token=" + tokenValue;
 
         return AuthResponse.builder()
                 .username(user.getUsername())
                 .email(user.getEmail())
-                .message("Verification link sent! Please check your email. Link expires in 10 minutes.")
+                .message("Verification link generated! Link expires in 10 minutes.")
+                .verificationLink(verificationLink)
                 .build();
     }
 
@@ -459,7 +466,7 @@ public class AuthService {
         };
     }
 
-    private void createAndSendVerificationToken(User user) {
+    private String createAndSendVerificationToken(User user) {
         String tokenValue = UUID.randomUUID().toString();
 
         Token verificationToken = Token.builder()
@@ -471,6 +478,9 @@ public class AuthService {
 
         tokenRepository.save(verificationToken);
 
-        emailService.sendVerificationEmail(user.getUsername(), user.getEmail(), tokenValue);
+        // Email sending disabled - verification link returned in response instead
+        // emailService.sendVerificationEmail(user.getUsername(), user.getEmail(), tokenValue);
+
+        return tokenValue;
     }
 }
