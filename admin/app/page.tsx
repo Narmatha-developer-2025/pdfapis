@@ -57,60 +57,71 @@ export default function AdminHomePage() {
 
   return (
     <div className="flex flex-col min-h-screen">
-      <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur">
-        <div className="container flex h-16 items-center justify-between">
-          <Link href="/" className="flex items-center gap-2">
-            {/* Logo */}
-        <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-          <div style={{
-            width: 34, height: 34, borderRadius: 8,
-            background: "linear-gradient(135deg, #22c55e, #16a34a)",
-            display: "flex", alignItems: "center", justifyContent: "center", fontSize: 16
-          }}>📄</div>
-          <span style={{ fontWeight: 800, fontSize:"20", letterSpacing: "-0.5px" }}>
-            <span style={{ color: "#111827" }}>pdf</span>
-            <span style={{ color: "#22c55e" }}>apihub</span>
-          </span>
-        </div>
+    <header className="sticky top-0 z-50 w-full border-b bg-white">
+  <div className="container flex h-16 items-center justify-between">
+    
+    {/* Logo */}
+    <Link href="/" className="flex items-center gap-2">
+      <div style={{
+        width: 34, height: 34, borderRadius: 8,
+        background: "linear-gradient(135deg, #22c55e, #16a34a)",
+        display: "flex", alignItems: "center", justifyContent: "center", fontSize: 16
+      }}>📄</div>
+      <span style={{ fontWeight: 800, fontSize: "20px", letterSpacing: "-0.5px" }}>
+        <span style={{ color: "#111827" }}>pdf</span>
+        <span style={{ color: "#22c55e" }}>apihub</span>
+      </span>
+    </Link>
 
-          </Link>
-          <nav className="flex items-center gap-4">
-            <Link href="/keys" className="text-sm font-medium hover:text-primary transition-colors">
-              API Keys
-            </Link>
-            <Link href="/credits" className="text-sm font-medium hover:text-primary transition-colors">
-              Credits
-            </Link>
-            <Link href="/purchase" className="text-sm font-medium hover:text-primary transition-colors">
-              Purchase
-            </Link>
-            <a href={FRONTEND_URL + '/docs'} className="text-sm font-medium hover:text-primary transition-colors flex items-center gap-1">
-              Docs <ExternalLink className="h-3 w-3" />
-            </a>
-            <a href={FRONTEND_URL + '/tools'} className="text-sm font-medium hover:text-primary transition-colors flex items-center gap-1">
-              Try Now <ExternalLink className="h-3 w-3" />
-            </a>
-            {username && (
-              <div className="flex items-center gap-3">
-                <span className="flex items-center gap-2 text-sm text-muted-foreground">
-                  {profileImage ? (
-                    <img src={profileImage} alt={username || ''} className="h-7 w-7 rounded-full object-cover" />
-                  ) : (
-                    <span className="h-7 w-7 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-xs font-semibold">
-                      {username?.charAt(0).toUpperCase()}
-                    </span>
-                  )}
-                  {username}
-                </span>
-                <Button variant="ghost" size="sm" onClick={handleLogout}>
-                  <LogOut className="h-4 w-4 mr-2" />
-                  Logout
-                </Button>
-              </div>
+    {/* Left side nav - moved next to logo */}
+    <nav className="hidden md:flex items-center gap-6 ml-8">
+      <Link href="/keys" className="text-sm font-medium text-gray-600 hover:text-green-600 transition-colors">
+        API Keys
+      </Link>
+      <Link href="/credits" className="text-sm font-medium text-gray-600 hover:text-green-600 transition-colors">
+        Credits
+      </Link>
+      <Link href="/purchase" className="text-sm font-medium text-gray-600 hover:text-green-600 transition-colors">
+        Purchase
+      </Link>
+      <a href={FRONTEND_URL + '/docs'} className="text-sm font-medium text-gray-600 hover:text-green-600 transition-colors flex items-center gap-1">
+        Docs <ExternalLink className="h-3 w-3" />
+      </a>
+      <a href={FRONTEND_URL + '/tools'} className="text-sm font-medium text-gray-600 hover:text-green-600 transition-colors flex items-center gap-1">
+        Try Now <ExternalLink className="h-3 w-3" />
+      </a>
+    </nav>
+
+    {/* Right side - user info */}
+    <div className="flex items-center gap-3 ml-auto">
+      {username && (
+        <>
+          <span className="flex items-center gap-2 text-sm text-gray-600">
+            {profileImage ? (
+              <img src={profileImage} alt={username || ''} className="h-8 w-8 rounded-full object-cover border-2 border-green-500" />
+            ) : (
+              <span className="h-8 w-8 rounded-full flex items-center justify-center text-xs font-semibold text-white"
+                style={{ background: "linear-gradient(135deg, #22c55e, #16a34a)" }}>
+                {username?.charAt(0).toUpperCase()}
+              </span>
             )}
-          </nav>
-        </div>
-      </header>
+            {username}
+          </span>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={handleLogout}
+            className="text-gray-600 hover:text-red-500 hover:bg-red-50"
+          >
+            <LogOut className="h-4 w-4 mr-2" />
+            Logout
+          </Button>
+        </>
+      )}
+    </div>
+
+  </div>
+</header>
 
       <main className="container py-8">
         <div className="mb-8">
@@ -121,7 +132,7 @@ export default function AdminHomePage() {
         </div>
 
         <div className="grid gap-6 md:grid-cols-3 mb-8">
-          <Card>
+          <Card className="hover:border-green-500 hover:shadow-md transition-all cursor-pointer">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium">API Keys</CardTitle>
               <Key className="h-4 w-4 text-muted-foreground" />
@@ -132,7 +143,7 @@ export default function AdminHomePage() {
             </CardContent>
           </Card>
 
-          <Card>
+          <Card className="hover:border-green-500 hover:shadow-md transition-all cursor-pointer">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium">Credit Balance</CardTitle>
               <CreditCard className="h-4 w-4 text-muted-foreground" />
@@ -143,7 +154,7 @@ export default function AdminHomePage() {
             </CardContent>
           </Card>
 
-          <Card>
+          <Card className="hover:border-green-500 hover:shadow-md transition-all cursor-pointer">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium">Status</CardTitle>
               <Activity className="h-4 w-4 text-muted-foreground" />
@@ -157,10 +168,10 @@ export default function AdminHomePage() {
 
         <div className="grid gap-6 md:grid-cols-3">
           <Link href="/keys">
-            <Card className="hover:border-primary/50 transition-colors cursor-pointer">
+           <Card className="hover:border-green-500 hover:shadow-md transition-all cursor-pointer">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
-                  <Key className="h-5 w-5 text-primary" />
+                  <Key className="h-5 w-5  text-green-600" />
                   Manage API Keys
                 </CardTitle>
               </CardHeader>
@@ -173,10 +184,10 @@ export default function AdminHomePage() {
           </Link>
 
           <Link href="/credits">
-            <Card className="hover:border-primary/50 transition-colors cursor-pointer">
+            <Card className="hover:border-green-500 hover:shadow-md transition-all cursor-pointer">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
-                  <CreditCard className="h-5 w-5 text-primary" />
+                  <CreditCard className="h-5 w-5 text-green-600" />
                   Credits & Usage
                 </CardTitle>
               </CardHeader>
@@ -189,7 +200,7 @@ export default function AdminHomePage() {
           </Link>
 
           <Link href="/purchase">
-            <Card className="hover:border-primary/50 transition-colors cursor-pointer">
+            <Card className="hover:border-green-500 hover:shadow-md transition-all cursor-pointer">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <CreditCard className="h-5 w-5 text-green-600" />
