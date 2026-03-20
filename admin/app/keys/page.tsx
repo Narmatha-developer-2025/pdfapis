@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { apiKeyService, FRONTEND_URL } from "@/lib/api"
+import { apiKeyService, ADMIN_URL  } from "@/lib/api"
 import { isAuthenticated, getUser, clearAuth } from "@/lib/auth"
 import { formatDate } from "@/lib/utils"
 import {
@@ -44,7 +44,7 @@ export default function ApiKeysPage() {
 
   useEffect(() => {
     if (!isAuthenticated()) {
-      window.location.href = `${FRONTEND_URL}/login`
+      window.location.href = `${ADMIN_URL }/login`
       return
     }
     const user = getUser()
@@ -57,7 +57,7 @@ export default function ApiKeysPage() {
 
   const handleLogout = () => {
     clearAuth()
-    window.location.href = `${FRONTEND_URL}/login?logout=true`
+    window.location.href = `${ADMIN_URL }/login?logout=true`
   }
 
   const loadApiKeys = async () => {
@@ -148,10 +148,10 @@ export default function ApiKeysPage() {
             <Link href="/purchase" className="text-sm font-medium hover:text-primary transition-colors">
               Purchase
             </Link>
-            <a href={FRONTEND_URL + '/docs'} className="text-sm font-medium hover:text-primary transition-colors flex items-center gap-1">
+            <a href={ADMIN_URL  + '/docs'} className="text-sm font-medium hover:text-primary transition-colors flex items-center gap-1">
               Docs <ExternalLink className="h-3 w-3" />
             </a>
-            <a href={FRONTEND_URL + '/tools'} className="text-sm font-medium hover:text-primary transition-colors flex items-center gap-1">
+            <a href={ADMIN_URL  + '/tools'} className="text-sm font-medium hover:text-primary transition-colors flex items-center gap-1">
               Try Now <ExternalLink className="h-3 w-3" />
             </a>
             {username && (

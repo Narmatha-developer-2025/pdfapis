@@ -2,7 +2,8 @@ import axios from 'axios'
 import { getRefreshToken, updateAccessToken, clearAuth } from './auth'
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080/api'
-export const FRONTEND_URL = process.env.NEXT_PUBLIC_FRONTEND_URL || 'http://localhost:3000'
+export const ADMIN_URL = process.env.NEXT_PUBLIC_ADMIN_URL || 'http://localhost:3001'
+export const FRONTEND_URL = process.env.NEXT_PUBLIC_FRONTEND_URL || 'http://localhost:3000' 
 
 export const api = axios.create({
   baseURL: API_URL,
@@ -50,7 +51,7 @@ api.interceptors.response.use(
 
       if (!refreshToken) {
         clearAuth()
-        window.location.href = `${FRONTEND_URL}/login?session_expired=true`
+        window.location.href = '/login?session_expired=true'
         return Promise.reject(error)
       }
 
@@ -82,7 +83,7 @@ api.interceptors.response.use(
       } catch (refreshError) {
         processQueue(refreshError, null)
         clearAuth()
-        window.location.href = `${FRONTEND_URL}/login?session_expired=true`
+        window.location.href = '/login?session_expired=true'
         return Promise.reject(refreshError)
       } finally {
         isRefreshing = false
@@ -92,6 +93,28 @@ api.interceptors.response.use(
     return Promise.reject(error)
   }
 )
+
+// Auth Service
+export const authService = {
+  signup: (data: { username: string; email: string; password: string }) =>
+    api.post('/auth/signup', data),
+  login: (data: { username: string; password: string }) =>
+    api.post('/auth/login', data),
+  verifyEmail: (token: string) =>
+    api.post('/auth/verify', { token }),
+  resendVerification: (email: string) =>
+    api.post('/auth/resend-verification', { email }),
+  refresh: (refreshToken: string) =>
+    api.post('/auth/refresh', { refresh_token: refreshToken }),
+  logout: (refreshToken: string) =>
+    api.post('/auth/logout', { refresh_token: refreshToken }),
+  forgotPassword: (email: string) =>
+    api.post('/auth/forgot-password', { email }),
+  resetPassword: (data: { email: string; otp: string; new_password: string }) =>
+    api.post('/auth/reset-password', data),
+  socialLogin: (data: { clerk_token: string; email: string; username?: string; image_url?: string; provider?: string }) =>
+    api.post('/auth/social', data),
+}
 
 // API Key Management
 export const apiKeyService = {

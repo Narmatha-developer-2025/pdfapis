@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { isAuthenticated, getUser, clearAuth } from "@/lib/auth"
-import { apiKeyService, creditService, FRONTEND_URL } from "@/lib/api"
+import { apiKeyService, creditService, ADMIN_URL } from "@/lib/api"
 import {
   FileText,
   Key,
@@ -16,6 +16,8 @@ import {
   ExternalLink,
 } from "lucide-react"
 
+const FRONTEND_URL = process.env.NEXT_PUBLIC_FRONTEND_URL || 'http://localhost:3000'
+
 export default function AdminHomePage() {
   const router = useRouter()
   const [username, setUsername] = useState<string | null>(null)
@@ -24,7 +26,7 @@ export default function AdminHomePage() {
 
   useEffect(() => {
     if (!isAuthenticated()) {
-      window.location.href = `${FRONTEND_URL}/login`
+      router.push("/login")  // login is now in admin
       return
     }
     const user = getUser()
@@ -50,7 +52,7 @@ export default function AdminHomePage() {
 
   const handleLogout = () => {
     clearAuth()
-    window.location.href = `${FRONTEND_URL}/login?logout=true`
+    router.push("/login?logout=true")  // logout stays in admin
   }
 
   return (
@@ -58,8 +60,18 @@ export default function AdminHomePage() {
       <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur">
         <div className="container flex h-16 items-center justify-between">
           <Link href="/" className="flex items-center gap-2">
-            <FileText className="h-6 w-6 text-primary" />
-            <span className="text-xl font-bold">PDF API Hub</span>
+            {/* Logo */}
+        <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+          <div style={{
+            width: 34, height: 34, borderRadius: 8,
+            background: "linear-gradient(135deg, #22c55e, #16a34a)",
+            display: "flex", alignItems: "center", justifyContent: "center", fontSize: 16
+          }}>📄</div>
+          <span style={{ fontWeight: 800, fontSize:"20", letterSpacing: "-0.5px" }}>
+            <span style={{ color: "#111827" }}>pdf</span>
+            <span style={{ color: "#22c55e" }}>apihub</span>
+          </span>
+        </div>
 
           </Link>
           <nav className="flex items-center gap-4">

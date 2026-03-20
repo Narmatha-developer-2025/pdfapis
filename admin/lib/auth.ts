@@ -38,3 +38,15 @@ export function clearAuth(): void {
 export function isAuthenticated(): boolean {
   return !!getToken()
 }
+
+// redirectToAdmin - since login is now inside admin,
+// this just redirects to the dashboard page
+// In admin auth.ts
+export function redirectToAdmin(
+  token: string,
+  refreshToken: string,
+  user: { username: string; email: string; profileImage?: string }
+): void {
+  setAuth(token, refreshToken, user)
+  window.location.href = '/'  // go to admin dashboard
+}

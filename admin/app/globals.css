@@ -56,4 +56,17 @@
   body {
     @apply bg-background text-foreground;
   }
+  .cl-rootBox,
+.cl-cardBox,
+.cl-card,
+.cl-main,
+.cl-form,
+.cl-formFieldInput,
+.cl-formButtonPrimary,
+.cl-socialButtonsBlockButton {
+  width: 100% !important;
+  max-width: 100% !important;
 }
+  
+}
+
