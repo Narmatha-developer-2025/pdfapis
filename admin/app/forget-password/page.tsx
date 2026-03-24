@@ -1,224 +1,198 @@
-"use client"
+'use client'
 
-import { useState } from "react"
-import Link from "next/link"
-import { useRouter } from "next/navigation"
+import React from 'react'
+import Link from 'next/link'
+import { useSignIn } from '@clerk/nextjs'
+import { useRouter } from 'next/navigation'
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { authService } from "@/lib/api"
-import { FileText, Loader2 } from "lucide-react"
-import { PasswordInput } from "@/components/password-input"
+import { Loader2 } from "lucide-react"
 
 export default function ForgotPasswordPage() {
+  const { signIn, errors, fetchStatus } = useSignIn()
   const router = useRouter()
-  const [step, setStep] = useState<"email" | "otp">("email")
-  const [email, setEmail] = useState("")
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const [success, setSuccess] = useState<string | null>(null)
 
-  const handleSendOtp = async (e: React.FormEvent<HTMLFormElement>) => {
+  const [email, setEmail] = React.useState('')
+  const [password, setPassword] = React.useState('')
+  const [code, setCode] = React.useState('')
+  const [codeSent, setCodeSent] = React.useState(false)
+
+  async function sendCode(e: React.FormEvent) {
     e.preventDefault()
-    setError(null)
-    setLoading(true)
 
-    try {
-      const response = await authService.forgotPassword(email)
-      setSuccess(response.data.message)
-      setStep("otp")
-    } catch (err: any) {
-      setError(err.response?.data?.message || "Failed to send OTP. Please try again.")
-    } finally {
-      setLoading(false)
-    }
-  }
+    const { error: createError } = await signIn.create({
+      identifier: email,
+    })
 
-  const handleResetPassword = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault()
-    setError(null)
-    setSuccess(null)
-    setLoading(true)
-
-    const formData = new FormData(e.currentTarget)
-    const otp = formData.get("otp") as string
-    const newPassword = formData.get("newPassword") as string
-    const confirmPassword = formData.get("confirmPassword") as string
-
-    if (newPassword !== confirmPassword) {
-      setError("Passwords do not match")
-      setLoading(false)
+    if (createError) {
+      console.error(JSON.stringify(createError, null, 2))
       return
     }
 
-    try {
-      const response = await authService.resetPassword({
-        email,
-        otp,
-        new_password: newPassword,
-      })
-      setSuccess(response.data.message)
-      setTimeout(() => router.push("/login"), 2000)
-    } catch (err: any) {
-      setError(err.response?.data?.message || "Failed to reset password. Please try again.")
-    } finally {
-      setLoading(false)
+    const { error: sendCodeError } = await signIn.resetPasswordEmailCode.sendCode()
+
+    if (sendCodeError) {
+      console.error(JSON.stringify(sendCodeError, null, 2))
+      return
+    }
+
+    setCodeSent(true)
+  }
+
+  async function verifyCode(e: React.FormEvent) {
+    e.preventDefault()
+
+    const { error } = await signIn.resetPasswordEmailCode.verifyCode({
+      code,
+    })
+
+    if (error) {
+      console.error(JSON.stringify(error, null, 2))
+      return
     }
   }
 
-  const handleResendOtp = async () => {
-    setError(null)
-    setLoading(true)
-    try {
-      const response = await authService.forgotPassword(email)
-      setSuccess(response.data.message)
-    } catch (err: any) {
-      setError(err.response?.data?.message || "Failed to resend OTP.")
-    } finally {
-      setLoading(false)
+  async function submitNewPassword(e: React.FormEvent) {
+    e.preventDefault()
+
+    const { error } = await signIn.resetPasswordEmailCode.submitPassword({
+      password,
+    })
+
+    if (error) {
+      console.error(JSON.stringify(error, null, 2))
+      return
+    }
+
+    if (signIn.status === 'complete') {
+      await signIn.finalize({
+        navigate: async ({ session, decorateUrl }) => {
+          if (session?.currentTask) {
+            console.log(session.currentTask)
+            return
+          }
+
+          const url = decorateUrl('/sso-callback')
+          if (url.startsWith('http')) {
+            window.location.href = url
+          } else {
+            router.push(url)
+          }
+        },
+      })
     }
   }
 
   return (
-    <div className="flex flex-col min-h-screen">
-      <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+    <div className="min-h-screen bg-gray-50 flex flex-col">
+      <header className="h-16 sticky top-0 z-50 w-full border-b bg-white">
         <div className="container flex h-16 items-center justify-between">
           <Link href="/" className="flex items-center gap-2">
-            <FileText className="h-6 w-6 text-primary" />
-            <span className="text-xl font-bold">PDF API Hub</span>
+            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+              <div style={{
+                width: 34, height: 34, borderRadius: 8,
+                background: "linear-gradient(135deg, #22c55e, #16a34a)",
+                display: "flex", alignItems: "center", justifyContent: "center", fontSize: 16
+              }}>📄</div>
+              <span style={{ fontWeight: 800, fontSize: "20px", letterSpacing: "-0.5px" }}>
+                <span style={{ color: "#111827" }}>pdf</span>
+                <span style={{ color: "#22c55e" }}>apihub</span>
+              </span>
+            </div>
           </Link>
-          <nav className="flex items-center gap-6">
-            <Link href="/login">
-              <Button variant="outline">Login</Button>
-            </Link>
-          </nav>
         </div>
       </header>
 
-      <main className="flex-1 flex items-center justify-center py-12 px-4">
-        <Card className="w-full max-w-md">
-          <CardHeader className="text-center">
-            <CardTitle className="text-2xl">
-              {step === "email" ? "Forgot Password" : "Reset Password"}
-            </CardTitle>
-            <CardDescription>
-              {step === "email"
-                ? "Enter your email to receive a 6-digit OTP"
-                : "Enter the OTP sent to your email and your new password"}
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            {error && (
-              <div className="bg-destructive/10 text-destructive text-sm px-4 py-3 rounded-md mb-4">
-                {error}
-              </div>
-            )}
-            {success && (
-              <div className="bg-green-50 text-green-700 text-sm px-4 py-3 rounded-md mb-4">
-                {success}
-              </div>
-            )}
+      <div className="flex-1 flex items-center justify-center p-7">
+        <div className="w-full max-w-md bg-white p-8 rounded-2xl shadow-lg">
+          <div className="mb-6">
+            <h1 className="text-2xl font-bold mb-2">Forgot Password?</h1>
+            <p className="text-sm text-muted-foreground">
+              {!codeSent 
+                ? "Enter your email to receive a reset code" 
+                : signIn.status !== 'needs_new_password'
+                ? "Enter the code sent to your email"
+                : "Enter your new password"}
+            </p>
+          </div>
 
-            {step === "email" ? (
-              <form onSubmit={handleSendOtp} className="space-y-4">
-                <div>
-                  <Label htmlFor="email">Email</Label>
-                  <Input
-                    type="email"
-                    placeholder="you@example.com"
-                    required
-                    autoComplete="off"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    className="mt-2"
-                  />
-                </div>
-                <Button type="submit" className="w-full" disabled={loading}>
-                  {loading ? (
-                    <>
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      Sending OTP...
-                    </>
-                  ) : (
-                    "Send OTP"
-                  )}
-                </Button>
-                <p className="text-center text-sm text-muted-foreground">
-                  Remember your password?{" "}
-                  <Link href="/login" className="text-primary hover:underline font-medium">
-                    Login
-                  </Link>
-                </p>
-              </form>
-            ) : (
-              <form onSubmit={handleResetPassword} className="space-y-4">
-                <div>
-                  <Label>OTP Code</Label>
-                  <Input
-                    name="otp"
-                    type="text"
-                    placeholder="123456"
-                    required
-                    maxLength={6}
-                    pattern="[0-9]{6}"
-                    className="mt-2 text-center text-lg tracking-widest"
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="newPassword">New Password</Label>
-                  <PasswordInput
-                    id="newPassword"
-                    name="newPassword"
-                    placeholder="Enter new password"
-                    required
-                    minLength={6}
-                    className="mt-2"
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="confirmPassword">Confirm Password</Label>
-                  <PasswordInput
-                    id="confirmPassword"
-                    name="confirmPassword"
-                    placeholder="Confirm new password"
-                    required
-                    minLength={6}
-                    className="mt-2"
-                  />
-                </div>
-                <Button type="submit" className="w-full" disabled={loading}>
-                  {loading ? (
-                    <>
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      Resetting...
-                    </>
-                  ) : (
-                    "Reset Password"
-                  )}
-                </Button>
-                <div className="flex justify-between text-sm">
-                  <button
-                    type="button"
-                    onClick={handleResendOtp}
-                    disabled={loading}
-                    className="text-primary hover:underline font-medium"
-                  >
-                    Resend OTP
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => { setStep("email"); setError(null); setSuccess(null) }}
-                    className="text-muted-foreground hover:underline"
-                  >
-                    Change email
-                  </button>
-                </div>
-              </form>
-            )}
-          </CardContent>
-        </Card>
-      </main>
-    </div>
-  )
-}
+          {!codeSent && (
+            <form onSubmit={sendCode} className="space-y-4">
+              <div>
+                <Label htmlFor="email">Email address</Label>
+                <Input
+                  id="email"
+                  type="email"
+                  placeholder="you@example.com"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  required
+                  className="mt-2"
+                />
+                {errors.fields?.identifier && (
+                  <p className="text-destructive text-sm mt-1">{errors.fields.identifier.message}</p>
+                )}
+              </div>
+              <Button type="submit" className="w-full" disabled={fetchStatus === 'fetching'}>
+                {fetchStatus === 'fetching' ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                Send reset code
+              </Button>
+              <div className="text-center">
+                <Link href="/login" className="text-sm text-primary hover:underline">
+                  Back to login
+                </Link>
+              </div>
+            </form>
+          )}
+
+          {codeSent && signIn.status !== 'needs_new_password' && (
+            <form onSubmit={verifyCode} className="space-y-4">
+              <div>
+                <Label htmlFor="code">Reset code</Label>
+                <Input
+                  id="code"
+                  type="text"
+                  placeholder="Enter 6-digit code"
+                  value={code}
+                  onChange={(e) => setCode(e.target.value)}
+                  required
+                  className="mt-2"
+                />
+                {errors.fields?.code && (
+                  <p className="text-destructive text-sm mt-1">{errors.fields.code.message}</p>
+                )}
+              </div>
+              <Button type="submit" className="w-full" disabled={fetchStatus === 'fetching'}>
+                {fetchStatus === 'fetching' ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                Verify code
+              </Button>
+            </form>
+          )}
+
+          {signIn.status === 'needs_new_password' && (
+            <form onSubmit={submitNewPassword} className="space-y-4">
+              <div>
+                <Label htmlFor="password">New password</Label>
+                <Input
+                  id="password"
+                  type="password"
+                  placeholder="Enter new password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
+                  className="mt-2"
+                />
+                {errors.fields?.password && (
+                  <p className="text-destructive text-sm mt-1">{errors.fields.password.message}</p>
+                )}
+              </div>
+              <Button type="submit" className="w-full" disabled={fetchStatus === 'fetching'}>
+                {fetchStatus === 'fetching' ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                Set new password
+              </Button>
+            </form>
+          )}
+        </div>
+        </div>
+        </div>)}

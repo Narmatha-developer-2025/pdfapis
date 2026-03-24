@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { apiKeyService, ADMIN_URL  } from "@/lib/api"
+import { apiKeyService, ADMIN_URL } from "@/lib/api"
 import { isAuthenticated, getUser, clearAuth } from "@/lib/auth"
 import { formatDate } from "@/lib/utils"
 import {
@@ -21,7 +21,39 @@ import {
   CheckCircle2,
   LogOut,
   ExternalLink,
+  CreditCard,
+  Activity,
+  Menu,
+  X,
+  Wrench,
+  ChevronDown,
+  ChevronRight,
+  FilePlus,
+  Search,
+  Combine,
+  Scissors,
+  Archive,
+  Lock,
+  Unlock,
+  Stamp,
+  Image,
+  FileImage,
 } from "lucide-react"
+
+const FRONTEND_URL = process.env.NEXT_PUBLIC_FRONTEND_URL || 'http://localhost:3000'
+
+const toolsMenu = [
+  { label: "Generate PDF",    href: "/tools/generate-pdf",   icon: FilePlus },
+  { label: "Parse & Extract", href: "/tools/parse-extract",  icon: Search },
+  { label: "Merge PDF",       href: "/tools/merge-pdf",      icon: Combine },
+  { label: "Split PDF",       href: "/tools/split-pdf",      icon: Scissors },
+  { label: "Compress PDF",    href: "/tools/compress-pdf",   icon: Archive },
+  { label: "Lock PDF",        href: "/tools/lock-pdf",       icon: Lock },
+  { label: "Unlock PDF",      href: "/tools/unlock-pdf",     icon: Unlock },
+  { label: "Add Watermark",   href: "/tools/watermark-pdf",  icon: Stamp },
+  { label: "PDF to Image",    href: "/tools/pdf-to-image",   icon: Image },
+  { label: "Image to PDF",    href: "/tools/image-to-pdf",   icon: FileImage },
+]
 
 interface ApiKey {
   id: number
@@ -41,10 +73,12 @@ export default function ApiKeysPage() {
   const [copiedKey, setCopiedKey] = useState<number | null>(null)
   const [username, setUsername] = useState<string | null>(null)
   const [profileImage, setProfileImage] = useState<string | null>(null)
+  const [sidebarOpen, setSidebarOpen] = useState(false)
+  const [toolsOpen, setToolsOpen] = useState(false)
 
   useEffect(() => {
     if (!isAuthenticated()) {
-      window.location.href = `${ADMIN_URL }/login`
+      window.location.href = `${ADMIN_URL}/login`
       return
     }
     const user = getUser()
@@ -57,7 +91,7 @@ export default function ApiKeysPage() {
 
   const handleLogout = () => {
     clearAuth()
-    window.location.href = `${ADMIN_URL }/login?logout=true`
+    window.location.href = `${ADMIN_URL}/login?logout=true`
   }
 
   const loadApiKeys = async () => {
@@ -78,7 +112,6 @@ export default function ApiKeysPage() {
       name: formData.get('name') as string,
       description: formData.get('description') as string,
     }
-
     try {
       await apiKeyService.create(data)
       setShowNewKeyForm(false)
@@ -126,188 +159,283 @@ export default function ApiKeysPage() {
 
   const maskApiKey = (key: string) => {
     if (!key) return '••••••••••••'
-    return key.substring(0, 8) + '\u2022'.repeat(20) + key.substring(key.length - 4)
+    return key.substring(0, 8) + '•'.repeat(20) + key.substring(key.length - 4)
   }
 
-  return (
-    <div className="flex flex-col min-h-screen">
-      <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur">
-        <div className="container flex h-16 items-center justify-between">
-          <Link href="/" className="flex items-center gap-2">
-            <FileText className="h-6 w-6 text-primary" />
-            <span className="text-xl font-bold">PDF API Hub</span>
+  const SidebarContent = () => (
+    <>
+      {/* Logo */}
+      <div className="px-6 py-5 border-b border-gray-100">
+        <Link href="/" className="flex items-center gap-2" onClick={() => setSidebarOpen(false)}>
+          <div style={{
+            width: 34, height: 34, borderRadius: 8,
+            background: "linear-gradient(135deg, #22c55e, #16a34a)",
+            display: "flex", alignItems: "center", justifyContent: "center", fontSize: 16
+          }}>📄</div>
+          <span style={{ fontWeight: 800, fontSize: "20px", letterSpacing: "-0.5px" }}>
+            <span style={{ color: "#111827" }}>pdf</span>
+            <span style={{ color: "#22c55e" }}>apihub</span>
+          </span>
+        </Link>
+      </div>
 
-          </Link>
-          <nav className="flex items-center gap-4">
-            <Link href="/keys" className="text-sm font-medium text-primary">
-              API Keys
-            </Link>
-            <Link href="/credits" className="text-sm font-medium hover:text-primary transition-colors">
-              Credits
-            </Link>
-            <Link href="/purchase" className="text-sm font-medium hover:text-primary transition-colors">
-              Purchase
-            </Link>
-            <a href={ADMIN_URL  + '/docs'} className="text-sm font-medium hover:text-primary transition-colors flex items-center gap-1">
-              Docs <ExternalLink className="h-3 w-3" />
-            </a>
-            <a href={ADMIN_URL  + '/tools'} className="text-sm font-medium hover:text-primary transition-colors flex items-center gap-1">
-              Try Now <ExternalLink className="h-3 w-3" />
-            </a>
-            {username && (
-              <div className="flex items-center gap-3">
-                <span className="flex items-center gap-2 text-sm text-muted-foreground">
-                  {profileImage ? (
-                    <img src={profileImage} alt={username || ''} className="h-7 w-7 rounded-full object-cover" />
-                  ) : (
-                    <span className="h-7 w-7 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-xs font-semibold">
-                      {username?.charAt(0).toUpperCase()}
-                    </span>
-                  )}
-                  {username}
-                </span>
-                <Button variant="ghost" size="sm" onClick={handleLogout}>
-                  <LogOut className="h-4 w-4 mr-2" />
-                  Logout
-                </Button>
-              </div>
+      {/* Nav Links */}
+      <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
+        <Link href="/keys" onClick={() => setSidebarOpen(false)}
+          className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium bg-green-50 text-green-700">
+          <Key className="h-4 w-4 flex-shrink-0 text-green-600" />
+          API Keys
+        </Link>
+        <Link href="/credits" onClick={() => setSidebarOpen(false)}
+          className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-gray-600 hover:bg-green-50 hover:text-green-700 transition-colors group">
+          <CreditCard className="h-4 w-4 flex-shrink-0 group-hover:text-green-600" />
+          Credits
+        </Link>
+        <Link href="/purchase" onClick={() => setSidebarOpen(false)}
+          className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-gray-600 hover:bg-green-50 hover:text-green-700 transition-colors group">
+          <CreditCard className="h-4 w-4 flex-shrink-0 group-hover:text-green-600" />
+          Purchase
+        </Link>
+        <a href={FRONTEND_URL + '/docs'} target="_blank" rel="noopener noreferrer"
+          className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-gray-600 hover:bg-green-50 hover:text-green-700 transition-colors group">
+          <FileText className="h-4 w-4 flex-shrink-0 group-hover:text-green-600" />
+          Docs
+          <ExternalLink className="h-3 w-3 ml-auto opacity-50" />
+        </a>
+
+        {/* Tools with submenu */}
+        <div>
+          <button
+            onClick={() => setToolsOpen(!toolsOpen)}
+            className="flex items-center gap-3 w-full px-3 py-2.5 rounded-lg text-sm font-medium text-gray-600 hover:bg-green-50 hover:text-green-700 transition-colors group"
+          >
+            <Wrench className="h-4 w-4 flex-shrink-0 group-hover:text-green-600" />
+            <span className="flex-1 text-left">Tools</span>
+            {toolsOpen
+              ? <ChevronDown className="h-3.5 w-3.5 opacity-50" />
+              : <ChevronRight className="h-3.5 w-3.5 opacity-50" />
+            }
+          </button>
+
+          {toolsOpen && (
+            <div className="mt-1 ml-3 pl-4 border-l-2 border-gray-100 space-y-0.5">
+              {toolsMenu.map(({ label, href, icon: Icon }) => (
+                <Link
+                  key={href}
+                  href={href}
+                  onClick={() => setSidebarOpen(false)}
+                  className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium text-gray-500 hover:bg-green-50 hover:text-green-700 transition-colors group"
+                >
+                  <Icon className="h-3.5 w-3.5 flex-shrink-0 group-hover:text-green-600" />
+                  {label}
+                </Link>
+              ))}
+            </div>
+          )}
+        </div>
+      </nav>
+
+      {/* User + Logout */}
+      <div className="px-3 py-4 border-t border-gray-100 space-y-2">
+        {username && (
+          <div className="flex items-center gap-2 px-3 py-2">
+            {profileImage ? (
+              <img src={profileImage} alt={username || ''} className="h-8 w-8 rounded-full object-cover border-2 border-green-500 flex-shrink-0" />
+            ) : (
+              <span className="h-8 w-8 rounded-full flex items-center justify-center text-xs font-semibold text-white flex-shrink-0"
+                style={{ background: "linear-gradient(135deg, #22c55e, #16a34a)" }}>
+                {username?.charAt(0).toUpperCase()}
+              </span>
             )}
-          </nav>
-        </div>
-      </header>
-
-      <main className="container py-8">
-        <div className="mb-8 flex items-center justify-between">
-          <div>
-            <h1 className="text-3xl font-bold tracking-tight">API Keys</h1>
-            <p className="text-muted-foreground mt-2">
-              Manage your API keys for accessing PDF processing endpoints
-            </p>
+            <span className="text-sm font-medium text-gray-700 truncate">{username}</span>
           </div>
-          <Button onClick={() => setShowNewKeyForm(!showNewKeyForm)}>
-            <Plus className="mr-2 h-4 w-4" />
-            Create New Key
-          </Button>
-        </div>
-
-        {showNewKeyForm && (
-          <Card className="mb-6">
-            <CardHeader>
-              <CardTitle>Create New API Key</CardTitle>
-              <CardDescription>
-                Generate a new API key to access the PDF processing APIs
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <form onSubmit={handleCreateKey} className="space-y-4">
-                <div>
-                  <Label htmlFor="name">Name</Label>
-                  <Input id="name" name="name" placeholder="My Application" required className="mt-2" />
-                </div>
-                <div>
-                  <Label htmlFor="description">Description (optional)</Label>
-                  <Input id="description" name="description" placeholder="API key for production use" className="mt-2" />
-                </div>
-                <div className="flex gap-2">
-                  <Button type="submit">
-                    <Key className="mr-2 h-4 w-4" />
-                    Generate Key
-                  </Button>
-                  <Button type="button" variant="outline" onClick={() => setShowNewKeyForm(false)}>
-                    Cancel
-                  </Button>
-                </div>
-              </form>
-            </CardContent>
-          </Card>
         )}
+        <button
+          onClick={handleLogout}
+          className="flex items-center gap-3 w-full px-3 py-2.5 rounded-lg text-sm font-medium text-gray-600 hover:bg-red-50 hover:text-red-600 transition-colors"
+        >
+          <LogOut className="h-4 w-4 flex-shrink-0" />
+          Logout
+        </button>
+      </div>
+    </>
+  )
 
-        {loading ? (
-          <div className="text-center py-12">
-            <p className="text-muted-foreground">Loading API keys...</p>
-          </div>
-        ) : apiKeys.length === 0 ? (
-          <Card>
-            <CardContent className="py-12 text-center">
-              <Key className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
-              <h3 className="text-lg font-semibold mb-2">No API Keys Yet</h3>
-              <p className="text-muted-foreground mb-4">
-                Create your first API key to start using the PDF processing APIs
+  return (
+    <div className="flex min-h-screen">
+
+      {/* Desktop Sidebar */}
+      <aside className="hidden md:flex w-64 flex-col bg-white border-r border-gray-200 sticky top-0 h-screen">
+        <SidebarContent />
+      </aside>
+
+      {/* Mobile backdrop */}
+      {sidebarOpen && (
+        <div className="fixed inset-0 z-40 bg-black/40 md:hidden" onClick={() => setSidebarOpen(false)} />
+      )}
+
+      {/* Mobile Sidebar */}
+      <aside className={`fixed top-0 left-0 z-50 h-full w-64 flex flex-col bg-white border-r border-gray-200 transform transition-transform duration-300 md:hidden ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'}`}>
+        <button onClick={() => setSidebarOpen(false)} className="absolute top-4 right-4 p-1 rounded-md text-gray-400 hover:text-gray-600">
+          <X className="h-5 w-5" />
+        </button>
+        <SidebarContent />
+      </aside>
+
+      {/* Main content */}
+      <div className="flex-1 flex flex-col min-w-0">
+
+        {/* Mobile top bar */}
+        <header className="md:hidden flex items-center justify-between px-4 py-3 bg-white border-b border-gray-200 sticky top-0 z-30">
+          <Link href="/" className="flex items-center gap-2">
+            <div style={{
+              width: 30, height: 30, borderRadius: 7,
+              background: "linear-gradient(135deg, #22c55e, #16a34a)",
+              display: "flex", alignItems: "center", justifyContent: "center", fontSize: 14
+            }}>📄</div>
+            <span style={{ fontWeight: 800, fontSize: "18px", letterSpacing: "-0.5px" }}>
+              <span style={{ color: "#111827" }}>pdf</span>
+              <span style={{ color: "#22c55e" }}>apihub</span>
+            </span>
+          </Link>
+          <button onClick={() => setSidebarOpen(true)} className="p-2 rounded-md text-gray-600 hover:bg-gray-100">
+            <Menu className="h-5 w-5" />
+          </button>
+        </header>
+
+        <main className="flex-1 container py-8 px-4 md:px-8">
+          <div className="mb-8 flex items-center justify-between">
+            <div>
+              <h1 className="text-3xl font-bold tracking-tight">API Keys</h1>
+              <p className="text-muted-foreground mt-2">
+                Manage your API keys for accessing PDF processing endpoints
               </p>
-              <Button onClick={() => setShowNewKeyForm(true)}>
-                <Plus className="mr-2 h-4 w-4" />
-                Create API Key
-              </Button>
-            </CardContent>
-          </Card>
-        ) : (
-          <div className="grid gap-4">
-            {apiKeys.map((key) => (
-              <Card key={key.id}>
-                <CardHeader>
-                  <div className="flex items-start justify-between">
-                    <div>
-                      <CardTitle className="flex items-center gap-2">
-                        {key.name}
-                        {!key.active && (
-                          <span className="text-xs bg-destructive/10 text-destructive px-2 py-1 rounded">
-                            Revoked
-                          </span>
-                        )}
-                      </CardTitle>
-                      <CardDescription>{key.description || 'No description'}</CardDescription>
-                    </div>
-                    <div className="flex gap-2">
-                      {key.active && (
-                        <Button size="sm" variant="outline" onClick={() => handleRevoke(key.id)}>
-                          <XCircle className="h-4 w-4 mr-2" />
-                          Revoke
-                        </Button>
-                      )}
-                      <Button size="sm" variant="destructive" onClick={() => handleDelete(key.id)}>
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  </div>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div>
-                    <Label className="text-xs">API Key</Label>
-                    <div className="flex items-center gap-2 mt-1">
-                      <code className="flex-1 bg-muted px-3 py-2 rounded text-sm font-mono">
-                        {visibleKeys.has(key.id) ? key.api_key : maskApiKey(key.api_key)}
-                      </code>
-                      <Button size="icon" variant="outline" onClick={() => toggleKeyVisibility(key.id)}>
-                        {visibleKeys.has(key.id) ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                      </Button>
-                      <Button size="icon" variant="outline" onClick={() => copyToClipboard(key.api_key, key.id)}>
-                        {copiedKey === key.id ? (
-                          <CheckCircle2 className="h-4 w-4 text-green-600" />
-                        ) : (
-                          <Copy className="h-4 w-4" />
-                        )}
-                      </Button>
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-4">
-                    <div>
-                      <p className="text-xs text-muted-foreground">Created</p>
-                      <p className="text-sm">{formatDate(key.created_at)}</p>
-                    </div>
-                    {key.expires_at && (
-                      <div>
-                        <p className="text-xs text-muted-foreground">Expires</p>
-                        <p className="text-sm">{formatDate(key.expires_at)}</p>
-                      </div>
-                    )}
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
+            </div>
+            <Button onClick={() => setShowNewKeyForm(!showNewKeyForm)}>
+              <Plus className="mr-2 h-4 w-4" />
+              Create New Key
+            </Button>
           </div>
-        )}
-      </main>
+
+          {showNewKeyForm && (
+            <Card className="mb-6">
+              <CardHeader>
+                <CardTitle>Create New API Key</CardTitle>
+                <CardDescription>
+                  Generate a new API key to access the PDF processing APIs
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <form onSubmit={handleCreateKey} className="space-y-4">
+                  <div>
+                    <Label htmlFor="name">Name</Label>
+                    <Input id="name" name="name" placeholder="My Application" required className="mt-2" />
+                  </div>
+                  <div>
+                    <Label htmlFor="description">Description (optional)</Label>
+                    <Input id="description" name="description" placeholder="API key for production use" className="mt-2" />
+                  </div>
+                  <div className="flex gap-2">
+                    <Button type="submit">
+                      <Key className="mr-2 h-4 w-4" />
+                      Generate Key
+                    </Button>
+                    <Button type="button" variant="outline" onClick={() => setShowNewKeyForm(false)}>
+                      Cancel
+                    </Button>
+                  </div>
+                </form>
+              </CardContent>
+            </Card>
+          )}
+
+          {loading ? (
+            <div className="text-center py-12">
+              <p className="text-muted-foreground">Loading API keys...</p>
+            </div>
+          ) : apiKeys.length === 0 ? (
+            <Card>
+              <CardContent className="py-12 text-center">
+                <Key className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
+                <h3 className="text-lg font-semibold mb-2">No API Keys Yet</h3>
+                <p className="text-muted-foreground mb-4">
+                  Create your first API key to start using the PDF processing APIs
+                </p>
+                <Button onClick={() => setShowNewKeyForm(true)}>
+                  <Plus className="mr-2 h-4 w-4" />
+                  Create API Key
+                </Button>
+              </CardContent>
+            </Card>
+          ) : (
+            <div className="grid gap-4">
+              {apiKeys.map((key) => (
+                <Card key={key.id}>
+                  <CardHeader>
+                    <div className="flex items-start justify-between">
+                      <div>
+                        <CardTitle className="flex items-center gap-2">
+                          {key.name}
+                          {!key.active && (
+                            <span className="text-xs bg-destructive/10 text-destructive px-2 py-1 rounded">
+                              Revoked
+                            </span>
+                          )}
+                        </CardTitle>
+                        <CardDescription>{key.description || 'No description'}</CardDescription>
+                      </div>
+                      <div className="flex gap-2">
+                        {key.active && (
+                          <Button size="sm" variant="outline" onClick={() => handleRevoke(key.id)}>
+                            <XCircle className="h-4 w-4 mr-2" />
+                            Revoke
+                          </Button>
+                        )}
+                        <Button size="sm" variant="destructive" onClick={() => handleDelete(key.id)}>
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </div>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <div>
+                      <Label className="text-xs">API Key</Label>
+                      <div className="flex items-center gap-2 mt-1">
+                        <code className="flex-1 bg-muted px-3 py-2 rounded text-sm font-mono overflow-x-auto">
+                          {visibleKeys.has(key.id) ? key.api_key : maskApiKey(key.api_key)}
+                        </code>
+                        <Button size="icon" variant="outline" onClick={() => toggleKeyVisibility(key.id)}>
+                          {visibleKeys.has(key.id) ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                        </Button>
+                        <Button size="icon" variant="outline" onClick={() => copyToClipboard(key.api_key, key.id)}>
+                          {copiedKey === key.id ? (
+                            <CheckCircle2 className="h-4 w-4 text-green-600" />
+                          ) : (
+                            <Copy className="h-4 w-4" />
+                          )}
+                        </Button>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <p className="text-xs text-muted-foreground">Created</p>
+                        <p className="text-sm">{formatDate(key.created_at)}</p>
+                      </div>
+                      {key.expires_at && (
+                        <div>
+                          <p className="text-xs text-muted-foreground">Expires</p>
+                          <p className="text-sm">{formatDate(key.expires_at)}</p>
+                        </div>
+                      )}
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          )}
+        </main>
+      </div>
     </div>
   )
 }

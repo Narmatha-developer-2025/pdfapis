@@ -15,7 +15,38 @@ import {
   LogOut,
   ExternalLink,
   Plus,
+  Key,
+  Menu,
+  X,
+  Wrench,
+  ChevronDown,
+  ChevronRight,
+  FilePlus,
+  Search,
+  Combine,
+  Scissors,
+  Archive,
+  Lock,
+  Unlock,
+  Stamp,
+  Image,
+  FileImage,
 } from "lucide-react"
+
+const ADMIN_URL = process.env.NEXT_PUBLIC_ADMIN_URL || 'http://localhost:3001'
+
+const toolsMenu = [
+  { label: "Generate PDF",    href: "/tools/generate-pdf",   icon: FilePlus },
+  { label: "Parse & Extract", href: "/tools/parse-extract",  icon: Search },
+  { label: "Merge PDF",       href: "/tools/merge-pdf",      icon: Combine },
+  { label: "Split PDF",       href: "/tools/split-pdf",      icon: Scissors },
+  { label: "Compress PDF",    href: "/tools/compress-pdf",   icon: Archive },
+  { label: "Lock PDF",        href: "/tools/lock-pdf",       icon: Lock },
+  { label: "Unlock PDF",      href: "/tools/unlock-pdf",     icon: Unlock },
+  { label: "Add Watermark",   href: "/tools/watermark-pdf",  icon: Stamp },
+  { label: "PDF to Image",    href: "/tools/pdf-to-image",   icon: Image },
+  { label: "Image to PDF",    href: "/tools/image-to-pdf",   icon: FileImage },
+]
 
 interface CreditBalance {
   balance: number
@@ -38,6 +69,8 @@ export default function CreditsPage() {
   const [loading, setLoading] = useState(true)
   const [username, setUsername] = useState<string | null>(null)
   const [profileImage, setProfileImage] = useState<string | null>(null)
+  const [sidebarOpen, setSidebarOpen] = useState(false)
+  const [toolsOpen, setToolsOpen] = useState(false)
 
   useEffect(() => {
     if (!isAuthenticated()) {
@@ -58,12 +91,8 @@ export default function CreditsPage() {
         creditService.getBalance(),
         creditService.getTransactions(),
       ])
-      if (balanceRes.status === 'fulfilled') {
-        setBalance(balanceRes.value.data.data)
-      }
-      if (txRes.status === 'fulfilled') {
-        setTransactions(txRes.value.data.data || [])
-      }
+      if (balanceRes.status === 'fulfilled') setBalance(balanceRes.value.data.data)
+      if (txRes.status === 'fulfilled') setTransactions(txRes.value.data.data || [])
     } catch (error) {
       console.error('Failed to load credits:', error)
     } finally {
@@ -76,154 +105,209 @@ export default function CreditsPage() {
     window.location.href = `${FRONTEND_URL}/login?logout=true`
   }
 
-  return (
-    <div className="flex flex-col min-h-screen">
-      <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur">
-        <div className="container flex h-16 items-center justify-between">
-          <Link href="/" className="flex items-center gap-2">
-            <FileText className="h-6 w-6 text-primary" />
-            <span className="text-xl font-bold">PDF API Hub</span>
+  const SidebarContent = () => (
+    <>
+      <div className="px-6 py-5 border-b border-gray-100">
+        <Link href="/" className="flex items-center gap-2" onClick={() => setSidebarOpen(false)}>
+          <div style={{
+            width: 34, height: 34, borderRadius: 8,
+            background: "linear-gradient(135deg, #22c55e, #16a34a)",
+            display: "flex", alignItems: "center", justifyContent: "center", fontSize: 16
+          }}>📄</div>
+          <span style={{ fontWeight: 800, fontSize: "20px", letterSpacing: "-0.5px" }}>
+            <span style={{ color: "#111827" }}>pdf</span>
+            <span style={{ color: "#22c55e" }}>apihub</span>
+          </span>
+        </Link>
+      </div>
 
-          </Link>
-          <nav className="flex items-center gap-4">
-            <Link href="/keys" className="text-sm font-medium hover:text-primary transition-colors">
-              API Keys
-            </Link>
-            <Link href="/credits" className="text-sm font-medium text-primary">
-              Credits
-            </Link>
-            <Link href="/purchase" className="text-sm font-medium hover:text-primary transition-colors">
-              Purchase
-            </Link>
-            <a href={FRONTEND_URL + '/docs'} className="text-sm font-medium hover:text-primary transition-colors flex items-center gap-1">
-              Docs <ExternalLink className="h-3 w-3" />
-            </a>
-            <a href={FRONTEND_URL + '/tools'} className="text-sm font-medium hover:text-primary transition-colors flex items-center gap-1">
-              Try Now <ExternalLink className="h-3 w-3" />
-            </a>
-            {username && (
-              <div className="flex items-center gap-3">
-                <span className="flex items-center gap-2 text-sm text-muted-foreground">
-                  {profileImage ? (
-                    <img src={profileImage} alt={username || ''} className="h-7 w-7 rounded-full object-cover" />
-                  ) : (
-                    <span className="h-7 w-7 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-xs font-semibold">
-                      {username?.charAt(0).toUpperCase()}
-                    </span>
-                  )}
-                  {username}
-                </span>
-                <Button variant="ghost" size="sm" onClick={handleLogout}>
-                  <LogOut className="h-4 w-4 mr-2" />
-                  Logout
-                </Button>
-              </div>
-            )}
-          </nav>
-        </div>
-      </header>
+      <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
+        <Link href="/keys" onClick={() => setSidebarOpen(false)}
+          className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-gray-600 hover:bg-green-50 hover:text-green-700 transition-colors group">
+          <Key className="h-4 w-4 flex-shrink-0 group-hover:text-green-600" />
+          API Keys
+        </Link>
+        <Link href="/credits" onClick={() => setSidebarOpen(false)}
+          className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium bg-green-50 text-green-700">
+          <CreditCard className="h-4 w-4 flex-shrink-0 text-green-600" />
+          Credits
+        </Link>
+        <Link href="/purchase" onClick={() => setSidebarOpen(false)}
+          className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-gray-600 hover:bg-green-50 hover:text-green-700 transition-colors group">
+          <CreditCard className="h-4 w-4 flex-shrink-0 group-hover:text-green-600" />
+          Purchase
+        </Link>
+        <a href={FRONTEND_URL + '/docs'} target="_blank" rel="noopener noreferrer"
+          className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-gray-600 hover:bg-green-50 hover:text-green-700 transition-colors group">
+          <FileText className="h-4 w-4 flex-shrink-0 group-hover:text-green-600" />
+          Docs
+          <ExternalLink className="h-3 w-3 ml-auto opacity-50" />
+        </a>
 
-      <main className="container py-8">
-        <div className="mb-8 flex items-center justify-between">
-          <div>
-            <h1 className="text-3xl font-bold tracking-tight">Credits & Usage</h1>
-            <p className="text-muted-foreground mt-2">
-              Monitor your credit balance and transaction history
-            </p>
-          </div>
-          <Link href="/purchase">
-            <Button>
-              <Plus className="mr-2 h-4 w-4" />
-              Buy Credits
-            </Button>
-          </Link>
-        </div>
-
-        {loading ? (
-          <div className="text-center py-12">
-            <p className="text-muted-foreground">Loading credits...</p>
-          </div>
-        ) : (
-          <>
-            <div className="grid gap-6 md:grid-cols-3 mb-8">
-              <Card>
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-sm font-medium">Current Balance</CardTitle>
-                  <CreditCard className="h-4 w-4 text-muted-foreground" />
-                </CardHeader>
-                <CardContent>
-                  <div className="text-3xl font-bold text-primary">
-                    {(balance?.balance || 0).toLocaleString()}
-                  </div>
-                  <p className="text-xs text-muted-foreground">Credits available</p>
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-sm font-medium">Total Purchased</CardTitle>
-                  <ArrowUpRight className="h-4 w-4 text-green-600" />
-                </CardHeader>
-                <CardContent>
-                  <div className="text-3xl font-bold text-green-600">
-                    {(balance?.totalPurchased || 0).toLocaleString()}
-                  </div>
-                  <p className="text-xs text-muted-foreground">Credits purchased</p>
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-sm font-medium">Total Used</CardTitle>
-                  <ArrowDownRight className="h-4 w-4 text-orange-600" />
-                </CardHeader>
-                <CardContent>
-                  <div className="text-3xl font-bold text-orange-600">
-                    {(balance?.totalUsed || 0).toLocaleString()}
-                  </div>
-                  <p className="text-xs text-muted-foreground">Credits consumed</p>
-                </CardContent>
-              </Card>
+        {/* Tools submenu */}
+        <div>
+          <button
+            onClick={() => setToolsOpen(!toolsOpen)}
+            className="flex items-center gap-3 w-full px-3 py-2.5 rounded-lg text-sm font-medium text-gray-600 hover:bg-green-50 hover:text-green-700 transition-colors group"
+          >
+            <Wrench className="h-4 w-4 flex-shrink-0 group-hover:text-green-600" />
+            <span className="flex-1 text-left">Tools</span>
+            {toolsOpen
+              ? <ChevronDown className="h-3.5 w-3.5 opacity-50" />
+              : <ChevronRight className="h-3.5 w-3.5 opacity-50" />
+            }
+          </button>
+          {toolsOpen && (
+            <div className="mt-1 ml-3 pl-4 border-l-2 border-gray-100 space-y-0.5">
+              {toolsMenu.map(({ label, href, icon: Icon }) => (
+                <Link key={href} href={href} onClick={() => setSidebarOpen(false)}
+                  className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium text-gray-500 hover:bg-green-50 hover:text-green-700 transition-colors group">
+                  <Icon className="h-3.5 w-3.5 flex-shrink-0 group-hover:text-green-600" />
+                  {label}
+                </Link>
+              ))}
             </div>
+          )}
+        </div>
+      </nav>
 
-            <Card>
-              <CardHeader>
-                <CardTitle>Transaction History</CardTitle>
-                <CardDescription>Recent credit transactions</CardDescription>
-              </CardHeader>
-              <CardContent>
-                {transactions.length === 0 ? (
-                  <div className="text-center py-8">
-                    <CreditCard className="h-10 w-10 mx-auto text-muted-foreground mb-3" />
-                    <p className="text-muted-foreground">No transactions yet</p>
-                  </div>
-                ) : (
-                  <div className="space-y-3">
-                    {transactions.map((tx) => (
-                      <div key={tx.id} className="flex items-center justify-between p-3 border rounded-lg">
-                        <div className="flex items-center gap-3">
-                          {tx.transactionType === 'CREDIT' ? (
-                            <ArrowUpRight className="h-4 w-4 text-green-600" />
-                          ) : (
-                            <ArrowDownRight className="h-4 w-4 text-orange-600" />
-                          )}
-                          <div>
-                            <p className="text-sm font-medium">{tx.serviceName || tx.description}</p>
-                            <p className="text-xs text-muted-foreground">{formatDate(tx.createdAt)}</p>
-                          </div>
-                        </div>
-                        <span className={`font-semibold ${tx.transactionType === 'CREDIT' ? 'text-green-600' : 'text-orange-600'}`}>
-                          {tx.transactionType === 'CREDIT' ? '+' : '-'}{Math.abs(tx.amount)}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-          </>
+      <div className="px-3 py-4 border-t border-gray-100 space-y-2">
+        {username && (
+          <div className="flex items-center gap-2 px-3 py-2">
+            {profileImage ? (
+              <img src={profileImage} alt={username || ''} className="h-8 w-8 rounded-full object-cover border-2 border-green-500 flex-shrink-0" />
+            ) : (
+              <span className="h-8 w-8 rounded-full flex items-center justify-center text-xs font-semibold text-white flex-shrink-0"
+                style={{ background: "linear-gradient(135deg, #22c55e, #16a34a)" }}>
+                {username?.charAt(0).toUpperCase()}
+              </span>
+            )}
+            <span className="text-sm font-medium text-gray-700 truncate">{username}</span>
+          </div>
         )}
-      </main>
+        <button onClick={handleLogout}
+          className="flex items-center gap-3 w-full px-3 py-2.5 rounded-lg text-sm font-medium text-gray-600 hover:bg-red-50 hover:text-red-600 transition-colors">
+          <LogOut className="h-4 w-4 flex-shrink-0" />
+          Logout
+        </button>
+      </div>
+    </>
+  )
+
+  return (
+    <div className="flex min-h-screen">
+      <aside className="hidden md:flex w-64 flex-col bg-white border-r border-gray-200 sticky top-0 h-screen">
+        <SidebarContent />
+      </aside>
+      {sidebarOpen && (
+        <div className="fixed inset-0 z-40 bg-black/40 md:hidden" onClick={() => setSidebarOpen(false)} />
+      )}
+      <aside className={`fixed top-0 left-0 z-50 h-full w-64 flex flex-col bg-white border-r border-gray-200 transform transition-transform duration-300 md:hidden ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'}`}>
+        <button onClick={() => setSidebarOpen(false)} className="absolute top-4 right-4 p-1 rounded-md text-gray-400 hover:text-gray-600">
+          <X className="h-5 w-5" />
+        </button>
+        <SidebarContent />
+      </aside>
+
+      <div className="flex-1 flex flex-col min-w-0">
+        <header className="md:hidden flex items-center justify-between px-4 py-3 bg-white border-b border-gray-200 sticky top-0 z-30">
+          <Link href="/" className="flex items-center gap-2">
+            <div style={{ width: 30, height: 30, borderRadius: 7, background: "linear-gradient(135deg, #22c55e, #16a34a)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 14 }}>📄</div>
+            <span style={{ fontWeight: 800, fontSize: "18px", letterSpacing: "-0.5px" }}>
+              <span style={{ color: "#111827" }}>pdf</span>
+              <span style={{ color: "#22c55e" }}>apihub</span>
+            </span>
+          </Link>
+          <button onClick={() => setSidebarOpen(true)} className="p-2 rounded-md text-gray-600 hover:bg-gray-100">
+            <Menu className="h-5 w-5" />
+          </button>
+        </header>
+
+        <main className="flex-1 container py-8 px-4 md:px-8">
+          <div className="mb-8 flex items-center justify-between">
+            <div>
+              <h1 className="text-3xl font-bold tracking-tight">Credits & Usage</h1>
+              <p className="text-muted-foreground mt-2">Monitor your credit balance and transaction history</p>
+            </div>
+            <Link href="/purchase">
+              <Button><Plus className="mr-2 h-4 w-4" />Buy Credits</Button>
+            </Link>
+          </div>
+
+          {loading ? (
+            <div className="text-center py-12"><p className="text-muted-foreground">Loading credits...</p></div>
+          ) : (
+            <>
+              <div className="grid gap-6 md:grid-cols-3 mb-8">
+                <Card>
+                  <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                    <CardTitle className="text-sm font-medium">Current Balance</CardTitle>
+                    <CreditCard className="h-4 w-4 text-muted-foreground" />
+                  </CardHeader>
+                  <CardContent>
+                    <div className="text-3xl font-bold text-primary">{(balance?.balance || 0).toLocaleString()}</div>
+                    <p className="text-xs text-muted-foreground">Credits available</p>
+                  </CardContent>
+                </Card>
+                <Card>
+                  <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                    <CardTitle className="text-sm font-medium">Total Purchased</CardTitle>
+                    <ArrowUpRight className="h-4 w-4 text-green-600" />
+                  </CardHeader>
+                  <CardContent>
+                    <div className="text-3xl font-bold text-green-600">{(balance?.totalPurchased || 0).toLocaleString()}</div>
+                    <p className="text-xs text-muted-foreground">Credits purchased</p>
+                  </CardContent>
+                </Card>
+                <Card>
+                  <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                    <CardTitle className="text-sm font-medium">Total Used</CardTitle>
+                    <ArrowDownRight className="h-4 w-4 text-orange-600" />
+                  </CardHeader>
+                  <CardContent>
+                    <div className="text-3xl font-bold text-orange-600">{(balance?.totalUsed || 0).toLocaleString()}</div>
+                    <p className="text-xs text-muted-foreground">Credits consumed</p>
+                  </CardContent>
+                </Card>
+              </div>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle>Transaction History</CardTitle>
+                  <CardDescription>Recent credit transactions</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  {transactions.length === 0 ? (
+                    <div className="text-center py-8">
+                      <CreditCard className="h-10 w-10 mx-auto text-muted-foreground mb-3" />
+                      <p className="text-muted-foreground">No transactions yet</p>
+                    </div>
+                  ) : (
+                    <div className="space-y-3">
+                      {transactions.map((tx) => (
+                        <div key={tx.id} className="flex items-center justify-between p-3 border rounded-lg">
+                          <div className="flex items-center gap-3">
+                            {tx.transactionType === 'CREDIT'
+                              ? <ArrowUpRight className="h-4 w-4 text-green-600" />
+                              : <ArrowDownRight className="h-4 w-4 text-orange-600" />}
+                            <div>
+                              <p className="text-sm font-medium">{tx.serviceName || tx.description}</p>
+                              <p className="text-xs text-muted-foreground">{formatDate(tx.createdAt)}</p>
+                            </div>
+                          </div>
+                          <span className={`font-semibold ${tx.transactionType === 'CREDIT' ? 'text-green-600' : 'text-orange-600'}`}>
+                            {tx.transactionType === 'CREDIT' ? '+' : '-'}{Math.abs(tx.amount)}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </>
+          )}
+        </main>
+      </div>
     </div>
   )
 }
