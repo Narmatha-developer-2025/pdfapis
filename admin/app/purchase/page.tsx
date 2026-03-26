@@ -78,6 +78,18 @@ export default function PurchasePage() {
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [toolsOpen, setToolsOpen] = useState(false)
 
+  // Prevent body scroll when mobile sidebar is open
+  useEffect(() => {
+    if (sidebarOpen) {
+      document.body.style.overflow = "hidden"
+    } else {
+      document.body.style.overflow = ""
+    }
+    return () => {
+      document.body.style.overflow = ""
+    }
+  }, [sidebarOpen])
+
   useEffect(() => {
     if (!isAuthenticated()) {
       window.location.href = `${FRONTEND_URL}/login`
@@ -109,14 +121,17 @@ export default function PurchasePage() {
     }
   }
 
+  const closeSidebar = () => setSidebarOpen(false)
+
   const SidebarContent = () => (
     <>
+      {/* Logo */}
       <div className="px-6 py-5 border-b border-gray-100">
-        <Link href="/" className="flex items-center gap-2" onClick={() => setSidebarOpen(false)}>
+        <Link href="/" className="flex items-center gap-2" onClick={closeSidebar}>
           <div style={{
             width: 34, height: 34, borderRadius: 8,
             background: "linear-gradient(135deg, #22c55e, #16a34a)",
-            display: "flex", alignItems: "center", justifyContent: "center", fontSize: 16
+            display: "flex", alignItems: "center", justifyContent: "center", fontSize: 16,
           }}>📄</div>
           <span style={{ fontWeight: 800, fontSize: "20px", letterSpacing: "-0.5px" }}>
             <span style={{ color: "#111827" }}>pdf</span>
@@ -125,23 +140,27 @@ export default function PurchasePage() {
         </Link>
       </div>
 
+      {/* Nav */}
       <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
-        <Link href="/keys" onClick={() => setSidebarOpen(false)}
+        <Link href="/keys" onClick={closeSidebar}
           className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-gray-600 hover:bg-green-50 hover:text-green-700 transition-colors group">
           <Key className="h-4 w-4 flex-shrink-0 group-hover:text-green-600" />
           API Keys
         </Link>
-        <Link href="/credits" onClick={() => setSidebarOpen(false)}
+
+        <Link href="/credits" onClick={closeSidebar}
           className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-gray-600 hover:bg-green-50 hover:text-green-700 transition-colors group">
           <CreditCard className="h-4 w-4 flex-shrink-0 group-hover:text-green-600" />
           Credits
         </Link>
-        <Link href="/purchase" onClick={() => setSidebarOpen(false)}
+
+        <Link href="/purchase" onClick={closeSidebar}
           className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium bg-green-50 text-green-700">
           <CreditCard className="h-4 w-4 flex-shrink-0 text-green-600" />
           Purchase
         </Link>
-        <a href={FRONTEND_URL + '/docs'} target="_blank" rel="noopener noreferrer"
+
+        <a href={FRONTEND_URL + "/docs"} target="_blank" rel="noopener noreferrer"
           className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-gray-600 hover:bg-green-50 hover:text-green-700 transition-colors group">
           <FileText className="h-4 w-4 flex-shrink-0 group-hover:text-green-600" />
           Docs
@@ -158,13 +177,12 @@ export default function PurchasePage() {
             <span className="flex-1 text-left">Tools</span>
             {toolsOpen
               ? <ChevronDown className="h-3.5 w-3.5 opacity-50" />
-              : <ChevronRight className="h-3.5 w-3.5 opacity-50" />
-            }
+              : <ChevronRight className="h-3.5 w-3.5 opacity-50" />}
           </button>
           {toolsOpen && (
             <div className="mt-1 ml-3 pl-4 border-l-2 border-gray-100 space-y-0.5">
               {toolsMenu.map(({ label, href, icon: Icon }) => (
-                <Link key={href} href={href} onClick={() => setSidebarOpen(false)}
+                <Link key={href} href={href} onClick={closeSidebar}
                   className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium text-gray-500 hover:bg-green-50 hover:text-green-700 transition-colors group">
                   <Icon className="h-3.5 w-3.5 flex-shrink-0 group-hover:text-green-600" />
                   {label}
@@ -175,11 +193,12 @@ export default function PurchasePage() {
         </div>
       </nav>
 
+      {/* User + Logout */}
       <div className="px-3 py-4 border-t border-gray-100 space-y-2">
         {username && (
           <div className="flex items-center gap-2 px-3 py-2">
             {profileImage ? (
-              <img src={profileImage} alt={username || ''} className="h-8 w-8 rounded-full object-cover border-2 border-green-500 flex-shrink-0" />
+              <img src={profileImage} alt={username || ""} className="h-8 w-8 rounded-full object-cover border-2 border-green-500 flex-shrink-0" />
             ) : (
               <span className="h-8 w-8 rounded-full flex items-center justify-center text-xs font-semibold text-white flex-shrink-0"
                 style={{ background: "linear-gradient(135deg, #22c55e, #16a34a)" }}>
@@ -199,35 +218,73 @@ export default function PurchasePage() {
   )
 
   return (
-    <div className="flex min-h-screen">
-      <aside className="hidden md:flex w-64 flex-col bg-white border-r border-gray-200 sticky top-0 h-screen">
+    <div className="flex min-h-screen bg-gray-50">
+
+      {/* ── Desktop Sidebar ── */}
+      <aside className="hidden md:flex w-64 flex-col bg-white border-r border-gray-200 sticky top-0 h-screen z-30">
         <SidebarContent />
       </aside>
+
+      {/* ── Mobile: backdrop ── */}
       {sidebarOpen && (
-        <div className="fixed inset-0 z-40 bg-black/40 md:hidden" onClick={() => setSidebarOpen(false)} />
+        <div
+          className="fixed inset-0 z-40 bg-black/40 md:hidden"
+          onClick={closeSidebar}
+          aria-hidden="true"
+        />
       )}
-      <aside className={`fixed top-0 left-0 z-50 h-full w-64 flex flex-col bg-white border-r border-gray-200 transform transition-transform duration-300 md:hidden ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'}`}>
-        <button onClick={() => setSidebarOpen(false)} className="absolute top-4 right-4 p-1 rounded-md text-gray-400 hover:text-gray-600">
+
+      {/* ── Mobile: slide-in sidebar ── */}
+      <aside
+        className={[
+          "fixed top-0 left-0 z-50 h-full w-64",
+          "flex flex-col bg-white border-r border-gray-200",
+          "transition-transform duration-300 ease-in-out",
+          "md:hidden",
+          sidebarOpen ? "translate-x-0" : "-translate-x-full",
+        ].join(" ")}
+        aria-label="Navigation"
+      >
+        <button
+          onClick={closeSidebar}
+          className="absolute top-4 right-4 p-1.5 rounded-md text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors z-10"
+          aria-label="Close navigation"
+        >
           <X className="h-5 w-5" />
         </button>
         <SidebarContent />
       </aside>
 
+      {/* ── Main content ── */}
       <div className="flex-1 flex flex-col min-w-0">
+
+        {/* ── Mobile top bar ── */}
         <header className="md:hidden flex items-center justify-between px-4 py-3 bg-white border-b border-gray-200 sticky top-0 z-30">
           <Link href="/" className="flex items-center gap-2">
-            <div style={{ width: 30, height: 30, borderRadius: 7, background: "linear-gradient(135deg, #22c55e, #16a34a)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 14 }}>📄</div>
+            <div style={{
+              width: 30, height: 30, borderRadius: 7,
+              background: "linear-gradient(135deg, #22c55e, #16a34a)",
+              display: "flex", alignItems: "center", justifyContent: "center", fontSize: 14,
+            }}>📄</div>
             <span style={{ fontWeight: 800, fontSize: "18px", letterSpacing: "-0.5px" }}>
               <span style={{ color: "#111827" }}>pdf</span>
               <span style={{ color: "#22c55e" }}>apihub</span>
             </span>
           </Link>
-          <button onClick={() => setSidebarOpen(true)} className="p-2 rounded-md text-gray-600 hover:bg-gray-100">
+          <button
+            onClick={() => setSidebarOpen(true)}
+            className="p-2 rounded-md text-gray-600 hover:bg-gray-100 transition-colors"
+            aria-label="Open navigation"
+            aria-expanded={sidebarOpen}
+          >
             <Menu className="h-5 w-5" />
           </button>
         </header>
 
+        {/* ── Page content ── */}
         <main className="flex-1 container py-8 px-4 md:px-8">
+
+          {/* Success state */}
           {success ? (
             <div className="max-w-md mx-auto text-center py-12">
               <div className="h-16 w-16 rounded-full bg-green-100 flex items-center justify-center mx-auto mb-6">
@@ -235,38 +292,57 @@ export default function PurchasePage() {
               </div>
               <h2 className="text-2xl font-bold mb-2">Purchase Successful!</h2>
               <p className="text-muted-foreground mb-4">
-                You&apos;ve added <span className="font-semibold text-foreground">{success.credits.toLocaleString()}</span> credits
-                with the <span className="font-semibold text-foreground">{success.plan}</span> plan.
+                You&apos;ve added{" "}
+                <span className="font-semibold text-foreground">{success.credits.toLocaleString()}</span>{" "}
+                credits with the{" "}
+                <span className="font-semibold text-foreground">{success.plan}</span> plan.
               </p>
               <p className="text-lg mb-6">
-                New balance: <span className="font-bold text-primary">{success.balance.toLocaleString()} credits</span>
+                New balance:{" "}
+                <span className="font-bold text-primary">{success.balance.toLocaleString()} credits</span>
               </p>
-              <div className="flex gap-3 justify-center">
+              <div className="flex gap-3 justify-center flex-wrap">
                 <Button onClick={() => setSuccess(null)} variant="outline">Buy More</Button>
                 <Button onClick={() => router.push("/credits")}>
-                  <CreditCard className="h-4 w-4 mr-2" />View Credits
+                  <CreditCard className="h-4 w-4 mr-2" />
+                  View Credits
                 </Button>
               </div>
             </div>
+
           ) : (
             <>
-              <div className="text-center mb-10">
-                <h1 className="text-3xl font-bold tracking-tight">Purchase Credits</h1>
-                <p className="text-muted-foreground mt-2 max-w-lg mx-auto">
+              {/* Page header */}
+              <div className="text-center mb-8 md:mb-10">
+                <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-gray-900">
+                  Purchase Credits
+                </h1>
+                <p className="text-muted-foreground mt-2 max-w-lg mx-auto text-sm md:text-base">
                   Choose a plan that fits your needs. Credits never expire and work with all PDF services.
                 </p>
               </div>
-              <div className="grid gap-6 md:grid-cols-3 max-w-4xl mx-auto">
+
+              {/* Plans grid — stacks to 1 col on mobile, 3 on md+ */}
+              <div className="grid gap-6 grid-cols-1 sm:grid-cols-2 md:grid-cols-3 max-w-4xl mx-auto">
                 {plans.map((plan) => {
                   const Icon = plan.icon
                   return (
-                    <Card key={plan.id}
-                      className={`relative transition-all duration-200 ${plan.borderColor} ${plan.popular ? "border-2 shadow-lg scale-[1.02]" : ""}`}>
+                    <Card
+                      key={plan.id}
+                      className={[
+                        "relative transition-all duration-200",
+                        plan.borderColor,
+                        plan.popular ? "border-2 shadow-lg sm:scale-[1.02]" : "",
+                      ].join(" ")}
+                    >
                       {plan.popular && (
                         <div className="absolute -top-3 left-1/2 -translate-x-1/2">
-                          <span className="bg-purple-600 text-white text-xs font-semibold px-3 py-1 rounded-full">Most Popular</span>
+                          <span className="bg-purple-600 text-white text-xs font-semibold px-3 py-1 rounded-full whitespace-nowrap">
+                            Most Popular
+                          </span>
                         </div>
                       )}
+
                       <CardHeader className="text-center pb-2">
                         <div className={`h-12 w-12 rounded-lg ${plan.bgColor} flex items-center justify-center mx-auto mb-3`}>
                           <Icon className={`h-6 w-6 ${plan.color}`} />
@@ -274,8 +350,9 @@ export default function PurchasePage() {
                         <CardTitle className="text-xl">{plan.name}</CardTitle>
                         <CardDescription>{plan.credits.toLocaleString()} credits</CardDescription>
                       </CardHeader>
+
                       <CardContent className="text-center">
-                        <div className="mb-6">
+                        <div className="mb-2">
                           <span className="text-4xl font-bold">${plan.price}</span>
                           <span className="text-muted-foreground ml-1">one-time</span>
                         </div>
@@ -290,12 +367,21 @@ export default function PurchasePage() {
                             </li>
                           ))}
                         </ul>
-                        <Button className={`w-full text-white ${plan.buttonClass}`}
-                          onClick={() => handlePurchase(plan.id)} disabled={purchasing !== null}>
+                        <Button
+                          className={`w-full text-white ${plan.buttonClass}`}
+                          onClick={() => handlePurchase(plan.id)}
+                          disabled={purchasing !== null}
+                        >
                           {purchasing === plan.id ? (
-                            <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Processing...</>
+                            <>
+                              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                              Processing...
+                            </>
                           ) : (
-                            <><CreditCard className="h-4 w-4 mr-2" />Buy {plan.name}</>
+                            <>
+                              <CreditCard className="h-4 w-4 mr-2" />
+                              Buy {plan.name}
+                            </>
                           )}
                         </Button>
                       </CardContent>
@@ -303,6 +389,7 @@ export default function PurchasePage() {
                   )
                 })}
               </div>
+
               <p className="text-center text-xs text-muted-foreground mt-8">
                 Stripe payment gateway coming soon. Credits are currently added directly for testing.
               </p>

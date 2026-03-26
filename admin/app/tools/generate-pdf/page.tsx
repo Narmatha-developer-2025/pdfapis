@@ -1,5 +1,5 @@
 "use client"
-
+import axios from 'axios'
 import { useEffect, useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
@@ -31,7 +31,7 @@ const toolsMenu = [
   { label: "Image to PDF",    href: "/tools/image-to-pdf",   icon: FileImage },
 ]
 
-// ── 4 Modes ──────────────────────────────────────────────────────────────────
+// 4 Modes 
 type Mode = "html-url" | "url-url" | "html-file" | "url-file"
 
 const MODES: { id: Mode; label: string; source: string; output: string; desc: string }[] = [
@@ -122,41 +122,55 @@ export default function GeneratePDFPage() {
   }
 
   const handleGenerate = async () => {
-    if (!selectedKeyValue) { setError("Please select an API key first."); return }
-    setLoading(true); setResult(null); setError(null)
-    try {
-      const res = await fetch(`${BASE_URL}/pdf/generate`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "CLIENT-API-KEY": selectedKeyValue },
-        body: JSON.stringify(buildPayload()),
+  if (!selectedKeyValue) { setError("Please select an API key first."); return }
+  setLoading(true); setResult(null); setError(null)
+
+  try {
+    if (isFileOutput) {
+      // File download mode — responseType: "blob"
+      const response = await axios.post(`${BASE_URL}/pdf/generate`, buildPayload(), {
+        headers: {
+          "Content-Type": "application/json",
+          "CLIENT-API-KEY": selectedKeyValue,
+        },
+        responseType: "blob", // tells axios to treat response as binary file
       })
 
-      if (isFileOutput) {
-        if (!res.ok) { const d = await res.json().catch(() => ({})); throw new Error(d.message || "Failed") }
-        const blob = await res.blob()
-        const url  = URL.createObjectURL(blob)
-        const a    = document.createElement("a")
-        a.href = url; a.download = `${outputFilename || "output"}.pdf`; a.click()
-        URL.revokeObjectURL(url)
-        setResult({ downloaded: true, filename: `${outputFilename || "output"}.pdf` })
-      } else {
-        const data = await res.json()
-        if (!res.ok) throw new Error(data.message || "Failed")
-        setResult(data.data || data)
-      }
-    } catch (err: any) {
-      setError(err.message)
-    } finally {
-      setLoading(false)
+      const url = URL.createObjectURL(response.data)
+      const a   = document.createElement("a")
+      a.href = url
+      a.download = `${outputFilename || "output"}.pdf`
+      a.click()
+      URL.revokeObjectURL(url)
+      setResult({ downloaded: true, filename: `${outputFilename || "output"}.pdf` })
+
+    } else {
+      // URL mode — normal JSON response
+      const response = await axios.post(`${BASE_URL}/pdf/generate`, buildPayload(), {
+        headers: {
+          "Content-Type": "application/json",
+          "CLIENT-API-KEY": selectedKeyValue,
+        },
+      })
+
+      setResult(response.data.data || response.data)
     }
+
+  } catch (err: any) {
+    // axios puts error response inside err.response
+    const message = err.response?.data?.message || err.message || "Something went wrong"
+    setError(message)
+  } finally {
+    setLoading(false)
   }
+}
 
   const handleLogout = async () => {
     try { clearAuth(); await signOut({ redirectUrl: "/login?logout=true" }) }
     catch { window.location.href = "/login?logout=true" }
   }
 
-  // ── Sidebar ────────────────────────────────────────────────────────────────
+  //  Sidebar
   const SidebarContent = () => (
     <>
       <div className="px-6 py-5 border-b border-gray-100">
@@ -228,7 +242,7 @@ export default function GeneratePDFPage() {
     </>
   )
 
-  // ── Render ─────────────────────────────────────────────────────────────────
+  // Render 
   return (
     <div className="flex min-h-screen bg-gray-50">
 
@@ -332,7 +346,7 @@ export default function GeneratePDFPage() {
             </CardContent>
           </Card>
 
-          {/* ── 3 Columns: Form | cURL | Result ── */}
+          {/*  Form | cURL | Result */}
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
 
             {/* FORM */}
